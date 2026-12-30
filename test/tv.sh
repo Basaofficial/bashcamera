@@ -61,6 +61,6 @@ adb shell appops set $P SYSTEM_ALERT_WINDOW allow
 adb install -r "$1"; shot 16-poslije-azuriranja 16
 adb logcat -d > "$OUT/logcat-sve.txt"
 rm -f "$OUT/prozori-svi.txt"
-grep -E "BashCamera|AndroidRuntime|FATAL|c2.android|OMX.google" "$OUT/logcat-sve.txt" > "$OUT/logcat.txt"
+grep -E " BashCamera|AndroidRuntime|FATAL|ANR in" "$OUT/logcat-sve.txt" > "$OUT/logcat.txt"
 tail -40 "$OUT/kamera.log"; cat "$OUT/logcat.txt" | tail -60
 true

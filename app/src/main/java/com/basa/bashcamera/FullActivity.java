@@ -44,15 +44,15 @@ public class FullActivity extends Activity implements Core.Listener {
     @Override protected void onStart() {
         super.onStart();
         Core.get(this).add(this);
-        OverlayService.hide(true);
-        Core.get(this).want("full", true);
+        Core.get(this).want("full", true); // prvo ovo, da se veza s kamerom ne prekida
+        OverlayService.hide("full", true);
     }
 
     @Override protected void onStop() {
         super.onStop();
         stop();
         Core.get(this).remove(this);
-        OverlayService.hide(false);
+        OverlayService.hide("full", false);
         Core.get(this).want("full", false);
     }
 

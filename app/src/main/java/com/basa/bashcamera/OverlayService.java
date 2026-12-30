@@ -14,7 +14,8 @@ public class OverlayService extends Service {
     private CamView view;
     private WindowManager wm;
     private WindowManager.LayoutParams lp;
-    private boolean asleep, hidden;
+    private boolean asleep;
+    private static final java.util.Set<String> hidden = new java.util.HashSet<>();
 
     /** Smije li app crtati preko drugih: kroz dozvolu ili, gdje je TV nema, kroz pristupačnost. */
     static boolean allowed(Context c) {
@@ -34,11 +35,9 @@ public class OverlayService extends Service {
         } else c.stopService(i);
     }
 
-    /** Dok je kamera na punom ekranu, mali prozor nije potreban. */
-    static void hide(boolean on) {
-        if (me == null) return;
-        me.hidden = on;
-        me.apply();
+    /** Mali prozor se skloni dok je kamera na punom ekranu ili dok se bira nalog. */
+    static void hide(String who, boolean on) {
+        if ((on ? hidden.add(who) : hidden.remove(who)) && me != null) me.apply();
     }
 
     private final BroadcastReceiver screen = new BroadcastReceiver() {
@@ -86,7 +85,7 @@ public class OverlayService extends Service {
     }
 
     void apply() {
-        boolean on = Prefs.on(this) && Prefs.hasAccount(this) && allowed(this) && !asleep && !hidden;
+        boolean on = Prefs.on(this) && Prefs.hasAccount(this) && allowed(this) && !asleep && hidden.isEmpty();
         if (!on) {
             drop();
             Core.get(this).want("window", false);

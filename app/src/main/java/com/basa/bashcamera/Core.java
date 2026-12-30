@@ -233,11 +233,17 @@ final class Core implements Player.Host {
         for (Listener l : new ArrayList<>(listeners)) l.changed(ev, e);
     }
 
+    private String lastLog;
+    private int times;
+
     private static final SimpleDateFormat TIME = new SimpleDateFormat("HH:mm:ss", Locale.ROOT);
 
     @Override public void log(String s) {
         if (Looper.myLooper() != Looper.getMainLooper()) { ui.post(() -> log(s)); return; }
-        log.addLast(TIME.format(new Date()) + "  " + s);
+        if (s.equals(lastLog)) log.removeLast(); // ista poruka zaredom stoji jednom, s brojačem
+        else times = 0;
+        lastLog = s;
+        log.addLast(TIME.format(new Date()) + "  " + s + (++times > 1 ? "  ×" + times : ""));
         while (log.size() > 60) log.removeFirst();
         android.util.Log.i("BashCamera", s);
         fire("log", null);

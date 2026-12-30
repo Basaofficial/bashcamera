@@ -62,7 +62,11 @@ public class MainActivity extends Activity implements Core.Listener {
     @Override protected void onStop() {
         super.onStop();
         core.remove(this);
-        if (screen == SETUP || screen == TYPE || screen == PICK) core.setup(false);
+        if (screen == SETUP || screen == TYPE || screen == PICK) {
+            core.setup(false);
+            OverlayService.hide("setup", false);
+            screen = -1;
+        }
     }
 
     @Override public void onBackPressed() {
@@ -76,8 +80,10 @@ public class MainActivity extends Activity implements Core.Listener {
     private void go(int s) {
         boolean was = screen == SETUP || screen == TYPE || screen == PICK, is = s == SETUP || s == TYPE || s == PICK;
         screen = s;
-        if (is && !was) core.setup(true);
-        if (was && !is) core.setup(false);
+        if (is != was) {
+            core.setup(is);
+            OverlayService.hide("setup", is);
+        }
         root.removeAllViews();
         status = dot = note = body = url = null;
         qr = null;
@@ -338,7 +344,7 @@ public class MainActivity extends Activity implements Core.Listener {
     }
 
     private void diagScreen() {
-        LinearLayout l = column(900, false);
+        LinearLayout l = column(620, Prefs.left(this));
         title(l, "Dijagnostika");
         para(l, "Ako nešto ne radi, slikaj ovaj ekran i pošalji sliku Claudeu.");
         body = Ui.text(this, "", 13, Ui.INK, false);

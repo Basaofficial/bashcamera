@@ -70,8 +70,9 @@ final class Player extends Thread {
         String mime = hevc ? "video/hevc" : "video/avc";
         List<String> names = decoders(mime, w, h);
         if (names.isEmpty()) { host.log("TV nema dekoder za " + mime); return; }
-        for (int n = 0; run; n++) {
-            String name = names.get(n % names.size());
+        for (int n = 0; run; n++) { // svaki dekoder prvo sa svim opcijama, pa bez njih
+            String name = names.get(n / 2 % names.size());
+            boolean plain = n % 2 == 1;
             MediaCodec c = null;
             try {
                 Frame first = firstKey();
@@ -79,9 +80,14 @@ final class Player extends Thread {
                 c = MediaCodec.createByCodecName(name);
                 MediaFormat f = MediaFormat.createVideoFormat(mime, w, h);
                 f.setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, Math.max(512 * 1024, w * h));
-                headers(f, first.data);
-                if (Build.VERSION.SDK_INT >= 23) f.setInteger(MediaFormat.KEY_PRIORITY, 1);
-                if (Build.VERSION.SDK_INT >= 30) f.setInteger(MediaFormat.KEY_LOW_LATENCY, 1);
+                if (!plain) {
+                    headers(f, first.data);
+                    if (Build.VERSION.SDK_INT >= 23) f.setInteger(MediaFormat.KEY_PRIORITY, 1);
+                    // dekoder koji ovo ne podržava odbije cijelo podešavanje
+                    if (Build.VERSION.SDK_INT >= 30 && c.getCodecInfo().getCapabilitiesForType(mime)
+                            .isFeatureSupported(MediaCodecInfo.CodecCapabilities.FEATURE_LowLatency))
+                        f.setInteger(MediaFormat.KEY_LOW_LATENCY, 1);
+                }
                 c.configure(f, surface, null, 0);
                 c.start();
                 host.log("dekoder " + name);
@@ -95,7 +101,7 @@ final class Player extends Thread {
                 }
             }
             synchronized (q) { wait = true; }
-            if (run && n >= names.size() - 1) nap(1000);
+            if (run && n >= 2 * names.size() - 1) nap(1000);
         }
     }
 
