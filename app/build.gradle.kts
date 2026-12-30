@@ -21,7 +21,11 @@ android {
         }
     }
     buildTypes {
-        release { isMinifyEnabled = false; signingConfig = signingConfigs.getByName("bash") }
+        release {
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("bash")
+            ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") } // televizori su ARM; x86 treba samo emulatoru
+        }
         debug { signingConfig = signingConfigs.getByName("bash") }
     }
     // jezgro (libbashcam.so) je program koji se pokreće, pa mora biti raspakovan na disku

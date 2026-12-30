@@ -72,7 +72,7 @@ type Account struct {
 
 	mu      sync.Mutex
 	mqttURL string
-	until   time.Time // do kad vrijedi prijava
+	since   time.Time // zadnja prijava
 }
 
 func md5hex(s string) string {
@@ -184,12 +184,21 @@ func (a *Account) encrypt(pbKey string) (string, error) {
 	return hex.EncodeToString(b), err
 }
 
+// refused razlikuje odbijenu prijavu od problema s mrežom.
+func refused(err error) error {
+	var api *APIError
+	if errors.As(err, &api) {
+		return errLogin{err}
+	}
+	return err
+}
+
 // Login se prijavi ako prijava ne važi. force traži novu prijavu.
 func (a *Account) Login(ctx context.Context, force bool) error {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	if !force && time.Now().Before(a.until) {
-		return nil
+	if age := time.Since(a.since); !a.since.IsZero() && (age < time.Minute || !force && age < 36*time.Hour) {
+		return nil // i kad je tražena nova prijava: ne češće od jednom u minuti
 	}
 	var token struct {
 		Token string `json:"token"`
@@ -199,7 +208,7 @@ func (a *Account) Login(ctx context.Context, force bool) error {
 		"countryCode": a.Region.Continent, "username": a.User, "isUid": false,
 	}, &token)
 	if err != nil {
-		return err
+		return refused(err)
 	}
 	pass, err := a.encrypt(token.PbKey)
 	if err != nil {
@@ -223,17 +232,13 @@ func (a *Account) Login(ctx context.Context, force bool) error {
 		} `json:"domain"`
 	}
 	if err = a.call(ctx, path, req, &res); err != nil {
-		var api *APIError
-		if errors.As(err, &api) {
-			return errLogin{err}
-		}
-		return err
+		return refused(err)
 	}
 	a.mqttURL = fmt.Sprintf("ssl://%s:%d", res.Domain.Host, res.Domain.Port)
 	if strings.HasPrefix(a.base, "http://") { // test
 		a.mqttURL = strings.Replace(a.mqttURL, "ssl://", "tcp://", 1)
 	}
-	a.until = time.Now().Add(36 * time.Hour)
+	a.since = time.Now()
 	return nil
 }
 
@@ -242,9 +247,12 @@ func (a *Account) do(ctx context.Context, path string, in, out any) error {
 	if err := a.Login(ctx, false); err != nil {
 		return err
 	}
+	a.mu.Lock()
+	since := a.since
+	a.mu.Unlock()
 	err := a.call(ctx, path, in, out)
 	var api *APIError
-	if err != nil && errors.As(err, &api) {
+	if err != nil && errors.As(err, &api) && time.Since(since) > time.Minute {
 		if e := a.Login(ctx, true); e != nil {
 			return e
 		}
@@ -397,9 +405,14 @@ func (c *Camera) stream(q string) (typ int, hevc bool) {
 
 func (c *Camera) lowPower() bool { return c.Skill.LowPower > 0 }
 
+// PTZ okreće kameru: UP, DOWN, LEFT, RIGHT, a prazno znači stani.
 func (a *Account) PTZ(ctx context.Context, id, dir string) error {
+	path, body := "/api/jarvis/ptz/start", map[string]any{"devId": id, "direction": dir}
 	if dir == "" {
-		return a.do(ctx, "/api/jarvis/ptz/end", map[string]any{"devId": id}, nil)
+		path, body = "/api/jarvis/ptz/end", map[string]any{"devId": id}
 	}
-	return a.do(ctx, "/api/jarvis/ptz/start", map[string]any{"devId": id, "direction": dir}, nil)
+	if err := a.Login(ctx, false); err != nil {
+		return err
+	}
+	return a.call(ctx, path, body, nil) // greška ovdje ne znači da prijava ne važi
 }

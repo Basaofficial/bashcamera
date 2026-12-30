@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -45,7 +46,8 @@ type Manager struct {
 	vw, vh       int
 	vhevc        bool
 
-	ptz chan string
+	ptz      chan string
+	beatFail atomic.Int32 // koliko je praznih komandi zaredom odbijeno
 }
 
 func NewManager(out *Out) *Manager {
@@ -387,7 +389,7 @@ func (m *Manager) beat(hub *Hub, cam *Camera, cur *Live) {
 			cur.Resolution()
 		}
 	}()
-	if stage >= stagePTZ && cam.PTZ {
+	if stage >= stagePTZ && cam.PTZ && m.beatFail.Load() < 3 {
 		select {
 		case m.ptz <- "beat":
 		default:
@@ -442,16 +444,19 @@ func (m *Manager) ptzLoop() {
 	moving := false
 	var began time.Time
 	guard := time.NewTimer(time.Hour)
-	send := func(dir string) {
+	send := func(dir string) error {
 		m.mu.Lock()
 		acc, dev := m.acc, m.dev
 		m.mu.Unlock()
 		if acc == nil || dev == "" {
-			return
+			return nil
 		}
 		ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
 		defer cancel()
-		if err := acc.PTZ(ctx, dev, dir); err != nil {
+		return acc.PTZ(ctx, dev, dir)
+	}
+	tell := func(dir string, err error) {
+		if err != nil {
 			m.log("okretanje %q: %v", dir, err)
 			m.out.Event("ptz", "ok", false, "msg", err.Error())
 		} else if dir != "" {
@@ -463,23 +468,28 @@ func (m *Manager) ptzLoop() {
 		case dir := <-m.ptz:
 			switch {
 			case dir == "beat":
-				if !moving {
-					send("")
+				if moving {
+					break
+				}
+				if err := send(""); err == nil {
+					m.beatFail.Store(0)
+				} else if m.beatFail.Add(1) == 3 {
+					m.log("kamera ne prima praznu komandu za okretanje: %v", err)
 				}
 			case dir != "":
-				send(dir)
+				tell(dir, send(dir))
 				moving, began = true, time.Now()
 				guard.Reset(8 * time.Second)
 			case moving:
 				if d := 300*time.Millisecond - time.Since(began); d > 0 {
 					time.Sleep(d)
 				}
-				send("")
+				tell("", send(""))
 				moving = false
 			}
 		case <-guard.C: // ako „stani" nikad ne stigne
 			if moving {
-				send("")
+				tell("", send(""))
 				moving = false
 			}
 		}

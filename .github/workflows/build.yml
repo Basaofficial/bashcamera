@@ -100,9 +100,9 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 3072
           script: ./test/tv.sh debug.apk
       - name: Rezultat na granu proba-rezultat
-        if: always()
+        if: always() && github.ref == 'refs/heads/proba'
         run: |
-          mkdir -p /tmp/r && cp -r out/* core/go.sum /tmp/r/ 2>/dev/null; rm -f /tmp/r/logcat-sve.txt
+          mkdir -p /tmp/r && cp -r out/* core/go.sum BashCamera.apk /tmp/r/ 2>/dev/null; rm -f /tmp/r/logcat-sve.txt
           [ -f out/logcat-sve.txt ] && tail -4000 out/logcat-sve.txt | gzip > /tmp/r/logcat-sve.txt.gz
           cd /tmp/r && git init -q -b r && git config user.name bot && git config user.email bot@users.noreply.github.com
           git add -A && git commit -qm "Rezultat probe ${{ github.sha }}"
