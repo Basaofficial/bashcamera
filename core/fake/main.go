@@ -7,6 +7,7 @@ package main
 
 import (
 	"bufio"
+	"bytes"
 	"crypto/md5"
 	"crypto/rand"
 	"crypto/rsa"
@@ -20,6 +21,7 @@ import (
 	"hash/crc32"
 	"io"
 	"log"
+	mrand "math/rand/v2"
 	"net"
 	"net/http"
 	"os"
@@ -27,6 +29,9 @@ import (
 	"sync"
 	"time"
 
+	"github.com/pion/interceptor"
+	"github.com/pion/rtp"
+	"github.com/pion/rtp/codecs"
 	"github.com/pion/webrtc/v4"
 	"github.com/pion/webrtc/v4/pkg/media"
 	"github.com/pion/webrtc/v4/pkg/media/h264reader"
@@ -50,6 +55,9 @@ var (
 	fMQTT  = flag.String("mqtt", ":1884", "")
 	fHost  = flag.String("host", "127.0.0.1", "adresa koju dobije aplikacija")
 	fFPS   = flag.Int("fps", 15, "")
+	fLoss  = flag.Float64("loss", 0, "postotak izgubljenih paketa")
+	fNack  = flag.Bool("nack", true, "kamera na zahtjev ponovo šalje izgubljene pakete")
+	fHEVC  = flag.Bool("hevc", false, "snimak je H265 i ide kroz data channel")
 )
 
 // ---------- MQTT ----------
@@ -164,6 +172,35 @@ func (b *broker) publish(topic string, v any) {
 	}
 }
 
+// ---------- mreža s gubicima ----------
+
+type lossy struct{ interceptor.NoOp }
+
+func (*lossy) NewInterceptor(string) (interceptor.Interceptor, error) { return &lossy{}, nil }
+
+func (*lossy) BindLocalStream(_ *interceptor.StreamInfo, w interceptor.RTPWriter) interceptor.RTPWriter {
+	return interceptor.RTPWriterFunc(func(h *rtp.Header, p []byte, a interceptor.Attributes) (int, error) {
+		if mrand.Float64()*100 < *fLoss {
+			return len(p), nil
+		}
+		return w.Write(h, p, a)
+	})
+}
+
+func newPC() (*webrtc.PeerConnection, error) {
+	m, i := &webrtc.MediaEngine{}, &interceptor.Registry{}
+	if err := m.RegisterDefaultCodecs(); err != nil {
+		return nil, err
+	}
+	i.Add(&lossy{}) // najbliže mreži, pa se ponovljeni paketi i dalje mogu izgubiti
+	if *fNack {
+		if err := webrtc.RegisterDefaultInterceptors(m, i); err != nil {
+			return nil, err
+		}
+	}
+	return webrtc.NewAPI(webrtc.WithMediaEngine(m), webrtc.WithInterceptorRegistry(i)).NewPeerConnection(webrtc.Configuration{})
+}
+
 // ---------- kamera ----------
 
 type session struct {
@@ -171,6 +208,42 @@ type session struct {
 	track  *webrtc.TrackLocalStaticSample
 	answer string
 	live   bool
+	dc     *webrtc.DataChannel
+	seq    uint16
+	ts     uint32
+	pay    codecs.H265Payloader
+}
+
+// h265 šalje sliku onako kako to rade Tuya kamere s H265: RTP paketi kroz data channel.
+func (s *session) h265(nals [][]byte) {
+	s.ts += uint32(90000 / *fFPS)
+	var all [][]byte
+	for _, n := range nals {
+		all = append(all, s.pay.Payload(1100, append([]byte{0, 0, 0, 1}, n...))...)
+	}
+	for i, p := range all {
+		s.seq++
+		b, _ := (&rtp.Packet{Header: rtp.Header{Version: 2, PayloadType: 98, SSRC: 777, SequenceNumber: s.seq, Timestamp: s.ts, Marker: i == len(all)-1}, Payload: p}).Marshal()
+		_ = s.dc.Send(b)
+	}
+}
+
+func (s *session) talk(c *camera, dc *webrtc.DataChannel) {
+	s.dc = dc
+	dc.OnMessage(func(m webrtc.DataChannelMessage) {
+		var t struct{ Type, Msg string }
+		_ = json.Unmarshal(m.Data, &t)
+		switch t.Type {
+		case "codec":
+			_ = dc.SendText(`{"type":"codec","msg":"h265"}`)
+		case "start":
+			_ = dc.SendText(`{"type":"recv","msg":"{\"video\":{\"ssrc\":777},\"audio\":{\"ssrc\":778}}"}`)
+		case "complete":
+			c.mu.Lock()
+			s.live = true
+			c.mu.Unlock()
+		}
+	})
 }
 
 type camera struct {
@@ -237,23 +310,31 @@ func (c *camera) watch() {
 func (c *camera) feed() {
 	tick := time.NewTicker(time.Second / time.Duration(*fFPS))
 	var au []byte
+	var parts [][]byte
 	for i := 0; ; i = (i + 1) % len(c.nals) {
 		nal := c.nals[i]
 		au = append(append(au, 0, 0, 0, 1), nal...)
-		if t := nal[0] & 0x1f; t != 1 && t != 5 {
+		parts = append(parts, nal)
+		if *fHEVC {
+			if nal[0]>>1&0x3f >= 32 {
+				continue
+			}
+		} else if t := nal[0] & 0x1f; t != 1 && t != 5 {
 			continue
 		}
 		<-tick.C
 		c.mu.Lock()
 		if c.awake {
 			for _, s := range c.list {
-				if s.live {
+				if s.live && *fHEVC {
+					s.h265(parts)
+				} else if s.live {
 					_ = s.track.WriteSample(media.Sample{Data: au, Duration: time.Second / time.Duration(*fFPS)})
 				}
 			}
 		}
 		c.mu.Unlock()
-		au = nil
+		au, parts = nil, nil
 	}
 }
 
@@ -286,7 +367,7 @@ func (c *camera) handle(m message) {
 			return
 		}
 		sdp, _ := m.Data.Msg["sdp"].(string)
-		pc, err := webrtc.NewPeerConnection(webrtc.Configuration{})
+		pc, err := newPC()
 		if err != nil {
 			log.Print(err)
 			return
@@ -295,6 +376,7 @@ func (c *camera) handle(m message) {
 		s = &session{pc: pc, track: track}
 		c.list[sid] = s
 		c.last = time.Now()
+		pc.OnDataChannel(func(dc *webrtc.DataChannel) { s.talk(c, dc) })
 		if err = pc.SetRemoteDescription(webrtc.SessionDescription{Type: webrtc.SDPTypeOffer, SDP: sdp}); err != nil {
 			log.Print("ponuda: ", err)
 			return
@@ -319,7 +401,7 @@ func (c *camera) handle(m message) {
 		})
 		pc.OnConnectionStateChange(func(st webrtc.PeerConnectionState) {
 			log.Printf("kamera: %s %s", sid[:6], st)
-			if st == webrtc.PeerConnectionStateConnected {
+			if st == webrtc.PeerConnectionStateConnected && !*fHEVC {
 				c.mu.Lock()
 				s.live = true
 				c.mu.Unlock()
@@ -358,13 +440,22 @@ func main() {
 		log.Fatal(err)
 	}
 	cam := &camera{list: map[string]*session{}}
-	rd, _ := h264reader.NewReader(f)
-	for {
-		n, err := rd.NextNAL()
-		if err != nil {
-			break
+	if *fHEVC {
+		all, _ := io.ReadAll(f)
+		for _, n := range bytes.Split(bytes.ReplaceAll(all, []byte{0, 0, 0, 1}, []byte{0, 0, 1}), []byte{0, 0, 1}) {
+			if len(n) > 2 && n[0]>>1&0x3f != 39 { // bez SEI
+				cam.nals = append(cam.nals, n)
+			}
 		}
-		cam.nals = append(cam.nals, append([]byte(nil), n.Data...))
+	} else {
+		rd, _ := h264reader.NewReader(f)
+		for {
+			n, err := rd.NextNAL()
+			if err != nil {
+				break
+			}
+			cam.nals = append(cam.nals, append([]byte(nil), n.Data...))
+		}
 	}
 	b := &broker{subs: map[string]map[*conn]bool{}}
 	cam.b = b
@@ -457,7 +548,7 @@ func main() {
 		}
 		ok(w, map[string]any{"motoId": "moto1", "auth": "auth1", "localKey": localKey, "supportsPtz": true, "supportsWebrtc": true,
 			"protocolVersion": "2.2", "p2pConfig": map[string]any{"ices": []any{}},
-			"skill": `{"webrtc":63,"lowPower":1,"videos":[{"streamType":2,"codecType":2,"width":2304,"height":1296},{"streamType":4,"codecType":2,"width":640,"height":360}]}`})
+			"skill": strings.ReplaceAll(`{"webrtc":63,"lowPower":1,"videos":[{"streamType":2,"codecType":#,"width":2304,"height":1296},{"streamType":4,"codecType":#,"width":640,"height":360}]}`, "#", map[bool]string{false: "2", true: "4"}[*fHEVC])})
 	}))
 	http.HandleFunc("/api/jarvis/ptz/start", authed(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("csrf-token") != "csrf1" {

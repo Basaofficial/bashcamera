@@ -17,6 +17,7 @@ def send(**k):
 
 
 t0, frames, ptz = time.time(), [], []
+dump = open(os.environ["DUMP"], "wb") if "DUMP" in os.environ else None  # za provjeru slike s ffmpeg
 
 
 def read():
@@ -31,6 +32,8 @@ def read():
                 print("%6.1f %s" % (now, json.dumps(e, ensure_ascii=False)), flush=True)
         else:
             frames.append((now, b[0]))
+            if dump:
+                dump.write(b[9:])
 
 
 threading.Thread(target=read, daemon=True).start()

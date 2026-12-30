@@ -75,6 +75,10 @@ type Live struct {
 	ssrc    atomic.Uint32
 	w, h    int
 
+	// samo iz niti koja prima video
+	broken, asked time.Time
+	lost          atomic.Int64
+
 	dcMu    sync.Mutex
 	dcVideo uint32
 	dcRecv  func(*rtp.Packet)
@@ -400,9 +404,22 @@ func (l *Live) depay(hevc bool, fmtp string) func(*rtp.Packet) {
 	} else {
 		f = h264.RTPDepay(codec, out)
 	}
+	r := newReorder(f, l.gap)
 	return func(p *rtp.Packet) {
 		l.lastPkt.Store(time.Now().UnixNano())
-		f(p)
+		r.push(p)
+	}
+}
+
+// gap: dio slike je izgubljen. Umjesto izlomljene slike nakratko stane i traži novu punu sliku.
+func (l *Live) gap() {
+	l.lost.Add(1)
+	if l.broken.IsZero() {
+		l.broken = time.Now()
+	}
+	if time.Since(l.asked) > 400*time.Millisecond {
+		l.asked = time.Now()
+		go l.keyframe()
 	}
 }
 
@@ -430,6 +447,12 @@ func (l *Live) picture(avcc []byte, hevc bool) {
 	}
 	if l.w == 0 { // bez prve pune slike dekoder nema od čega početi
 		return
+	}
+	if !l.broken.IsZero() {
+		if !key && time.Since(l.broken) < 1500*time.Millisecond {
+			return
+		}
+		l.broken = time.Time{}
 	}
 	data := annexb.DecodeAVCC(avcc, true)
 	l.frames.Add(1)

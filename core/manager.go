@@ -369,7 +369,7 @@ func (m *Manager) play(ctx context.Context, hub *Hub, cam *Camera, q string, liv
 		case <-stat.C:
 			f, b := cur.frames.Load(), cur.bytes.Load()
 			m.out.Event("stat", "fps", float64(f-frames)/10, "kbps", (b-bytes)*8/10000,
-				"live", int(time.Since(start).Seconds()), "stage", m.getStage(), "via", cur.Via(), "w", cur.w, "h", cur.h)
+				"lost", cur.lost.Load(), "live", int(time.Since(start).Seconds()), "stage", m.getStage(), "via", cur.Via(), "w", cur.w, "h", cur.h)
 			frames, bytes = f, b
 			if cam.lowPower() && !frozen {
 				m.ease(cam)
