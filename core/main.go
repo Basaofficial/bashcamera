@@ -20,6 +20,7 @@ type Cmd struct {
 	Dir    string `json:"dir"`
 	IP     string `json:"ip"`
 	Stage  int    `json:"stage"`
+	Known  bool   `json:"known"`
 	On     bool   `json:"on"`
 }
 
@@ -49,7 +50,8 @@ func main() {
 				if c.Q != "" {
 					m.quality = c.Q
 				}
-				m.stage, m.want = min(max(c.Stage, 0), stageRelay), c.On
+				m.stage, m.known, m.good = min(max(c.Stage, 0), stageRelay), c.Known, -1
+				m.want = c.On
 			})
 		case "play":
 			m.Set(func() { m.want = c.On })

@@ -42,7 +42,7 @@ public class MainActivity extends Activity implements Core.Listener {
     /** Debug izdanje može dobiti lažni server i nalog, za testove na emulatoru. */
     private void test(Intent i) {
         if (!Core.debug(this) || i == null || i.getStringExtra("api") == null) return;
-        Core.testApi = i.getStringExtra("api");
+        Prefs.sp(this).edit().putString("api", i.getStringExtra("api")).commit();
         if (i.getStringExtra("dev") != null)
             Prefs.sp(this).edit().putString("region", "eu-central").putString("user", i.getStringExtra("user"))
                     .putString("pass", i.getStringExtra("pass")).putString("dev", i.getStringExtra("dev"))
@@ -54,7 +54,8 @@ public class MainActivity extends Activity implements Core.Listener {
         core.add(this);
         if (!Prefs.hasAccount(this)) go(SETUP);
         else if (Prefs.on(this) && !OverlayService.allowed(this)) go(ALLOW);
-        else go(screen == DIAG ? DIAG : MAIN);
+        else if (screen != MAIN && screen != DIAG) go(MAIN);
+        else paint();
         OverlayService.sync(this);
     }
 
@@ -229,8 +230,7 @@ public class MainActivity extends Activity implements Core.Listener {
         qr = new QrView(this);
         int size = Ui.dp(this, narrow() ? 220 : 300);
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(size, size, narrow() ? Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL : Gravity.RIGHT | Gravity.CENTER_VERTICAL);
-        lp.rightMargin = lp.bottomMargin = narrow() ? Ui.dp(this, 24) : Ui.dp(this, 90);
-        if (narrow()) lp.rightMargin = 0;
+        if (narrow()) lp.bottomMargin = Ui.dp(this, 24); else lp.rightMargin = Ui.dp(this, 90);
         root.addView(qr, lp);
         if (Core.ip().isEmpty()) {
             note.setText("TV nije na mreži. Spoji ga na Wi-Fi pa otvori ovaj ekran ponovo.");

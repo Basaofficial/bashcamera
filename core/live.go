@@ -419,6 +419,13 @@ func (l *Live) picture(avcc []byte, hevc bool) {
 	if key {
 		if w, h := size(avcc, hevc); w > 0 {
 			l.w, l.h = w, h
+		} else if l.w == 0 { // nečitljivo zaglavlje: vjeruj onome što kaže server
+			l.w, l.h = 640, 360
+			for _, v := range l.cam.Skill.Videos {
+				if v.StreamType == l.typ && v.Width > 0 && v.Height > 0 {
+					l.w, l.h = v.Width, v.Height
+				}
+			}
 		}
 	}
 	if l.w == 0 { // bez prve pune slike dekoder nema od čega početi

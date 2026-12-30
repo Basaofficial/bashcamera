@@ -10,7 +10,8 @@ import (
 )
 
 // Kamera na bateriji zaspi čim zaključi da je niko ne gleda, i to usred prikaza.
-// Budnost se zato održava u fazama, od najlakše prema najtežoj. Faza koja radi se pamti.
+// Budnost se zato održava u fazama, od najlakše prema najtežoj. Prvi put se kreće od
+// faze 2 (sve poruke), pa se spušta dok slika drži; najlakša faza koja radi se pamti.
 const (
 	stageWake   = 0 // poruka za buđenje svakih 8 s
 	stageRes    = 1 // + ponovljen zahtjev za kvalitet slike
@@ -18,7 +19,8 @@ const (
 	stageRelay  = 3 // + nova veza prije nego stara zaspi
 	beatEvery   = 8 * time.Second
 	frozenAfter = 4 * time.Second
-	relayAfter  = 11 * time.Second
+	trialFor    = 90 * time.Second // toliko slika mora držati da se proba lakša faza
+	tooShort    = 50 * time.Second // kraće od ovoga znači da je kamera sama zaspala
 )
 
 type Manager struct {
@@ -30,6 +32,10 @@ type Manager struct {
 	quality string
 	want    bool
 	stage   int
+	known   bool      // faza je već isprobana na ovoj kameri
+	good    int       // zadnja faza koja je držala, -1 dok se ne zna
+	trial   time.Time // od kad traje trenutna faza
+	relay   time.Duration
 	cancel  context.CancelFunc
 	done    chan struct{}
 
@@ -43,7 +49,7 @@ type Manager struct {
 }
 
 func NewManager(out *Out) *Manager {
-	m := &Manager{out: out, quality: "sd", swap: make(chan *Live, 1), ptz: make(chan string, 8)}
+	m := &Manager{out: out, quality: "sd", good: -1, relay: 10 * time.Second, swap: make(chan *Live, 1), ptz: make(chan string, 8)}
 	go m.ptzLoop()
 	return m
 }
@@ -144,6 +150,7 @@ func (m *Manager) loop(ctx context.Context, done chan struct{}, acc *Account, de
 					m.log("nudi %dx%d (stream %d, kodek %d)", v.Width, v.Height, v.StreamType, v.CodecType)
 				}
 				m.out.Event("cam", "ptz", c.PTZ, "battery", c.lowPower())
+				m.begin(c)
 			}
 			cam = c
 		}
@@ -167,15 +174,7 @@ func (m *Manager) loop(ctx context.Context, done chan struct{}, acc *Account, de
 		m.log("slika stala nakon %d s: %v", int(life.Seconds()), err)
 		m.state("stall", "")
 		if cam.lowPower() {
-			if life < 50*time.Second {
-				short++
-				if s := m.getStage(); s < stagePTZ || short >= 2 {
-					m.escalate(cam)
-					short = 0
-				}
-			} else {
-				short = 0
-			}
+			short = m.judge(cam, life, short)
 		}
 		if life < 3*time.Second {
 			sleep(ctx, 2*time.Second)
@@ -189,20 +188,82 @@ func (m *Manager) getStage() int {
 	return m.stage
 }
 
-func (m *Manager) escalate(cam *Camera) {
+// has kaže da li kamera uopšte podržava poruke te faze.
+func (c *Camera) has(stage int) bool {
+	switch stage {
+	case stageRes:
+		return c.Skill.WebRTC&(1<<5) != 0
+	case stagePTZ:
+		return c.PTZ
+	}
+	return true
+}
+
+func (m *Manager) setStage(n int) { // pod m.mu
+	m.stage, m.trial = n, time.Now()
+	m.out.Event("stage", "n", n, "known", m.known)
+}
+
+// begin postavi početnu fazu za kameru koja još nije isprobana.
+func (m *Manager) begin(cam *Camera) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	if m.stage >= stageRelay {
+	if !m.known && m.stage < stageRelay {
+		m.stage = stagePTZ
+		for !cam.has(m.stage) {
+			m.stage--
+		}
+	}
+	m.trial = time.Now()
+}
+
+// ease proba lakšu fazu kad trenutna dovoljno dugo drži sliku.
+func (m *Manager) ease(cam *Camera) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.known || time.Since(m.trial) < trialFor {
 		return
 	}
-	m.stage++
-	if m.stage == stageRes && cam.Skill.WebRTC&(1<<5) == 0 {
-		m.stage++
+	m.good = m.stage
+	n := m.stage - 1
+	if m.stage == stageRelay {
+		n = -1 // do nje se došlo jer ostale ne drže
 	}
-	if m.stage == stagePTZ && !cam.PTZ {
-		m.stage++
+	for n > 0 && !cam.has(n) {
+		n--
 	}
-	m.out.Event("stage", "n", m.stage)
+	if n < 0 {
+		m.known = true
+		m.setStage(m.stage)
+		return
+	}
+	m.setStage(n)
+}
+
+// judge poslije prekida odluči da li je faza bila preslaba. Vraća broj kratkih prikaza zaredom.
+func (m *Manager) judge(cam *Camera, life time.Duration, short int) int {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if !m.known && m.good >= 0 && time.Since(m.trial) < trialFor { // lakša faza nije izdržala
+		m.known = true
+		m.setStage(m.good)
+		return 0
+	}
+	if life >= tooShort {
+		return 0
+	}
+	if short++; short < 2 || m.stage >= stageRelay {
+		return short
+	}
+	n := m.stage + 1
+	for !cam.has(n) {
+		n++
+	}
+	if n == stageRelay {
+		m.relay = min(max(life-6*time.Second, 6*time.Second), 40*time.Second)
+	}
+	m.setStage(n)
+	return 0
 }
 
 // play drži jedan prikaz dok slika ne stane i vraća koliko je slika trajala.
@@ -243,6 +304,9 @@ func (m *Manager) play(ctx context.Context, hub *Hub, cam *Camera, q string, liv
 	stat := time.NewTicker(10 * time.Second)
 	defer stat.Stop()
 	nextErr := make(chan error, 1)
+	m.mu.Lock()
+	relay := m.relay
+	m.mu.Unlock()
 	var frames, bytes int64
 	frozen := false
 	died := cur.done
@@ -284,7 +348,7 @@ func (m *Manager) play(ctx context.Context, hub *Hub, cam *Camera, q string, liv
 				if frozen {
 					return time.Since(start), err
 				}
-				since = time.Now().Add(-relayAfter / 2)
+				since = time.Now().Add(-relay / 2)
 			}
 
 		case <-tick.C:
@@ -295,7 +359,7 @@ func (m *Manager) play(ctx context.Context, hub *Hub, cam *Camera, q string, liv
 				frozen = true
 				m.state("stall", "")
 			}
-			if next == nil && cam.lowPower() && m.getStage() >= stageRelay && time.Since(since) > relayAfter {
+			if next == nil && cam.lowPower() && m.getStage() >= stageRelay && time.Since(since) > relay {
 				n := NewLive(hub, cam, q, m.frame)
 				next = n
 				m.sinks(cur, n)
@@ -307,6 +371,9 @@ func (m *Manager) play(ctx context.Context, hub *Hub, cam *Camera, q string, liv
 			m.out.Event("stat", "fps", float64(f-frames)/10, "kbps", (b-bytes)*8/10000,
 				"live", int(time.Since(start).Seconds()), "stage", m.getStage(), "via", cur.Via(), "w", cur.w, "h", cur.h)
 			frames, bytes = f, b
+			if cam.lowPower() && !frozen {
+				m.ease(cam)
+			}
 		}
 	}
 }
@@ -316,7 +383,7 @@ func (m *Manager) beat(hub *Hub, cam *Camera, cur *Live) {
 	stage := m.getStage()
 	go func() {
 		_ = hub.Wake(cam)
-		if stage >= stageRes && cam.Skill.WebRTC&(1<<5) != 0 {
+		if stage >= stageRes && cam.has(stageRes) {
 			cur.Resolution()
 		}
 	}()

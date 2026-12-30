@@ -25,8 +25,6 @@ final class Core implements Player.Host {
         return me;
     }
 
-    static String testApi; // samo u debug izdanju
-
     private final Context ctx;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final ExecutorService io = Executors.newSingleThreadExecutor();
@@ -100,7 +98,7 @@ final class Core implements Player.Host {
         synchronized (lock) { gop.clear(); }
         send(cmd("account", "region", s.getString("region", ""), "user", s.getString("user", ""),
                 "pass", s.getString("pass", ""), "dev", s.getString("dev", ""),
-                "q", s.getString("q", "sd"), "stage", s.getInt("stage", 0), "on", playing));
+                "q", s.getString("q", "sd"), "stage", s.getInt("stage", 0), "known", s.getBoolean("known", false), "on", playing));
     }
 
     void quality(String q) {
@@ -137,7 +135,8 @@ final class Core implements Player.Host {
         try {
             ProcessBuilder b = new ProcessBuilder(bin.getPath()).directory(ctx.getFilesDir());
             b.environment().put("TMPDIR", ctx.getCacheDir().getPath());
-            if (testApi != null) b.environment().put("BASHCAM_API", testApi);
+            String api = Prefs.sp(ctx).getString("api", null); // lažni server za testove
+            if (api != null && debug(ctx)) b.environment().put("BASHCAM_API", api);
             p = b.start();
         } catch (IOException e) {
             log("jezgro se ne pokreće: " + e.getMessage());
@@ -213,13 +212,13 @@ final class Core implements Player.Host {
                     battery = e.optBoolean("battery");
                     break;
                 case "stage":
-                    Prefs.sp(ctx).edit().putInt("stage", e.optInt("n")).apply();
-                    log("prelazim na fazu " + e.optInt("n"));
+                    Prefs.sp(ctx).edit().putInt("stage", e.optInt("n")).putBoolean("known", e.optBoolean("known")).apply();
+                    log("faza " + e.optInt("n") + (e.optBoolean("known") ? ", zapamćena" : ", proba"));
                     break;
                 case "account":
                     Prefs.sp(ctx).edit().putString("region", e.optString("region")).putString("user", e.optString("user"))
                             .putString("pass", e.optString("pass")).putString("dev", e.optString("dev"))
-                            .putString("name", e.optString("name")).putInt("stage", 0).apply();
+                            .putString("name", e.optString("name")).putInt("stage", 0).putBoolean("known", false).apply();
                     account();
                     break;
                 case "video":
