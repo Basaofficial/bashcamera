@@ -77,6 +77,7 @@ type Live struct {
 
 	// samo iz niti koja prima video
 	broken, asked time.Time
+	deaf          bool // kamera ne šalje punu sliku na zahtjev
 	lost          atomic.Int64
 
 	dcMu    sync.Mutex
@@ -412,9 +413,10 @@ func (l *Live) depay(hevc bool, fmtp string) func(*rtp.Packet) {
 }
 
 // gap: dio slike je izgubljen. Umjesto izlomljene slike nakratko stane i traži novu punu sliku.
+// Ako kamera na taj zahtjev ne reaguje, slika ide dalje, jer bi čekanje smetalo više od mrlja.
 func (l *Live) gap() {
 	l.lost.Add(1)
-	if l.broken.IsZero() {
+	if l.broken.IsZero() && !l.deaf {
 		l.broken = time.Now()
 	}
 	if time.Since(l.asked) > 400*time.Millisecond {
@@ -449,9 +451,10 @@ func (l *Live) picture(avcc []byte, hevc bool) {
 		return
 	}
 	if !l.broken.IsZero() {
-		if !key && time.Since(l.broken) < 1500*time.Millisecond {
+		if !key && time.Since(l.broken) < 700*time.Millisecond {
 			return
 		}
+		l.deaf = !key
 		l.broken = time.Time{}
 	}
 	data := annexb.DecodeAVCC(avcc, true)
