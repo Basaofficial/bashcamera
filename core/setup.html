@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="bs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Bash Camera</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#000;color:#fff;font:17px/1.45 -apple-system,system-ui,Roboto,"Segoe UI",sans-serif;
+ padding:max(28px,env(safe-area-inset-top)) 20px 40px;display:flex;justify-content:center}
+main{width:100%;max-width:420px}
+h1{font-size:30px;letter-spacing:-.02em;margin:0 0 6px}
+p{color:#a1a1a6;margin:0 0 22px}
+label{display:block;font-size:14px;color:#a1a1a6;margin:0 0 6px 4px}
+input{width:100%;height:54px;border-radius:14px;border:1px solid #ffffff26;background:#1c1c1e;color:#fff;font:inherit;padding:0 16px;margin:0 0 16px;outline:0}
+input:focus{border-color:#4aa8ff}
+.pw{position:relative}.pw input{padding-right:88px}
+.pw button{position:absolute;right:6px;top:7px;height:40px;padding:0 12px;border:0;background:none;color:#4aa8ff;font:inherit;font-size:15px}
+button.main,button.cam{width:100%;min-height:54px;border-radius:14px;border:1px solid #ffffff33;background:#ffffff1a;color:#fff;font:inherit;font-weight:600}
+button.cam{margin:0 0 12px;text-align:left;padding:14px 16px}
+button:active{background:#ffffff33}
+button[disabled]{opacity:.5}
+#msg{margin:16px 4px 0;color:#ff8a80;min-height:24px}
+small{display:block;color:#7c7c80;font-size:13px;margin:22px 4px 0}
+[hidden]{display:none}
+</style>
+</head>
+<body>
+<main>
+ <form id="f">
+  <h1>Poveži kameru</h1>
+  <p>Prijavi se istim nalogom kao u aplikaciji LSC Smart Connect.</p>
+  <label for="u">E-mail</label>
+  <input id="u" type="email" autocomplete="username" autocapitalize="none" required>
+  <label for="p">Lozinka</label>
+  <div class="pw"><input id="p" type="password" autocomplete="current-password" required><button type="button" id="s">Prikaži</button></div>
+  <button class="main" id="b">Poveži</button>
+  <div id="msg" role="alert"></div>
+  <small>Lozinka ide šifrovana na tvoj TV, a s njega samo na Tuya server. TV pamti njen otisak, ne samu lozinku.</small>
+ </form>
+ <section id="c" hidden><h1>Koja kamera?</h1><p>Izaberi onu koju želiš na TV-u.</p><div id="l"></div></section>
+ <section id="ok" hidden><h1>Gotovo</h1><p>Pogledaj TV: kamera se budi, slika stiže za desetak sekundi. Ovu stranicu možeš zatvoriti.</p></section>
+</main>
+<script>/*NACL*/</script>
+<script>
+const $=id=>document.getElementById(id), pub=unb("{{PUB}}"), base="/{{KEY}}/";
+function unb(s){return Uint8Array.from(atob(s),c=>c.charCodeAt(0))}
+function b64(a){let s="";for(const x of a)s+=String.fromCharCode(x);return btoa(s)}
+function show(id){for(const x of["f","c","ok"])$(x).hidden=x!==id}
+async function post(path,body){
+ const r=await fetch(base+path,{method:"POST",body:JSON.stringify(body)});
+ if(!r.ok)throw Error("TV je zatvorio povezivanje. Skeniraj novi kod.");
+ return r.json();
+}
+$("s").onclick=()=>{const p=$("p"),h=p.type==="password";p.type=h?"text":"password";$("s").textContent=h?"Sakrij":"Prikaži"};
+async function pick(id){
+ try{const r=await post("pick",{id});if(r.ok)show("ok");else{show("f");$("msg").textContent=r.msg}}
+ catch(e){show("f");$("msg").textContent=e.message}
+}
+$("f").onsubmit=async e=>{
+ e.preventDefault();$("msg").textContent="";$("b").disabled=true;$("b").textContent="Prijavljujem se…";
+ try{
+  const k=nacl.box.keyPair(),n=nacl.randomBytes(24);
+  const m=new TextEncoder().encode(JSON.stringify({user:$("u").value,pass:$("p").value}));
+  const r=await post("login",{pub:b64(k.publicKey),nonce:b64(n),box:b64(nacl.box(m,n,pub,k.secretKey))});
+  if(!r.ok)throw Error(r.msg);
+  $("p").value="";
+  if(r.cams.length===1)await pick(r.cams[0].id);
+  else{
+   $("l").replaceChildren(...r.cams.map(c=>{const b=document.createElement("button");b.className="cam";b.textContent=c.name||"Kamera";b.onclick=()=>pick(c.id);return b}));
+   show("c");
+  }
+ }catch(e){$("msg").textContent=e.message==="Failed to fetch"?"Telefon ne vidi TV. Moraju biti na istom Wi-Fi-ju.":e.message}
+ $("b").disabled=false;$("b").textContent="Poveži";
+};
+</script>
+</body>
+</html>

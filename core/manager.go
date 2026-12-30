@@ -1,0 +1,420 @@
+// Drži sliku stalno živom: prijava, buđenje, održavanje budnosti i ponovno spajanje.
+package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"sync"
+	"time"
+)
+
+// Kamera na bateriji zaspi čim zaključi da je niko ne gleda, i to usred prikaza.
+// Budnost se zato održava u fazama, od najlakše prema najtežoj. Faza koja radi se pamti.
+const (
+	stageWake   = 0 // poruka za buđenje svakih 8 s
+	stageRes    = 1 // + ponovljen zahtjev za kvalitet slike
+	stagePTZ    = 2 // + prazna komanda „stani s okretanjem"
+	stageRelay  = 3 // + nova veza prije nego stara zaspi
+	beatEvery   = 8 * time.Second
+	frozenAfter = 4 * time.Second
+	relayAfter  = 11 * time.Second
+)
+
+type Manager struct {
+	out *Out
+
+	mu      sync.Mutex
+	acc     *Account
+	dev     string
+	quality string
+	want    bool
+	stage   int
+	cancel  context.CancelFunc
+	done    chan struct{}
+
+	sinkMu       sync.Mutex
+	active, next *Live
+	swap         chan *Live
+	vw, vh       int
+	vhevc        bool
+
+	ptz chan string
+}
+
+func NewManager(out *Out) *Manager {
+	m := &Manager{out: out, quality: "sd", swap: make(chan *Live, 1), ptz: make(chan string, 8)}
+	go m.ptzLoop()
+	return m
+}
+
+func (m *Manager) log(format string, a ...any) {
+	m.out.Event("log", "t", time.Now().Unix(), "m", fmt.Sprintf(format, a...))
+}
+
+func (m *Manager) state(s, msg string) { m.out.Event("state", "s", s, "msg", msg) }
+
+// Set mijenja postavke i po potrebi ponovo pokreće prikaz.
+func (m *Manager) Set(f func()) {
+	m.mu.Lock()
+	cancel, done := m.cancel, m.done
+	m.cancel = nil
+	m.mu.Unlock()
+	if cancel != nil {
+		cancel()
+		select {
+		case <-done:
+		case <-time.After(3 * time.Second):
+		}
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	f()
+	if !m.want || m.acc == nil || m.dev == "" {
+		m.state("off", "")
+		return
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	m.cancel, m.done = cancel, make(chan struct{})
+	go m.loop(ctx, m.done, m.acc, m.dev, m.quality)
+}
+
+func sleep(ctx context.Context, d time.Duration) {
+	select {
+	case <-ctx.Done():
+	case <-time.After(d):
+	}
+}
+
+func (m *Manager) loop(ctx context.Context, done chan struct{}, acc *Account, dev, q string) {
+	defer close(done)
+	var hub *Hub
+	var cam *Camera
+	defer func() { hub.Close() }()
+	fails, short, denied := 0, 0, 0
+
+	failed := func(err error) {
+		if ctx.Err() != nil {
+			return
+		}
+		var bad errLogin
+		if errors.As(err, &bad) {
+			denied++
+			m.log("prijava odbijena: %v", err)
+			m.state("error", err.Error())
+			if denied >= 3 { // ne nabrajaj pogrešne prijave, račun se može zaključati
+				<-ctx.Done()
+				return
+			}
+			sleep(ctx, 15*time.Minute)
+			return
+		}
+		fails++
+		wait := time.Second << min(fails, 5)
+		m.log("greška: %v (opet za %d s)", err, int(wait.Seconds()))
+		m.state("retry", err.Error())
+		sleep(ctx, wait)
+	}
+
+	for ctx.Err() == nil {
+		if !hub.Alive() {
+			hub.Close()
+			hub = nil
+			if fails == 0 {
+				m.state("login", "")
+			}
+			h, err := OpenHub(ctx, acc)
+			if err != nil {
+				failed(err)
+				continue
+			}
+			hub, denied = h, 0
+			m.log("prijavljen na server")
+		}
+		if cam == nil || time.Since(cam.loaded) > 20*time.Minute {
+			c, err := acc.Camera(ctx, dev, newSID())
+			if err != nil {
+				failed(err)
+				continue
+			}
+			if cam == nil {
+				typ, hevc := c.stream(q)
+				m.log("kamera: baterija=%v okretanje=%v stream=%d h265=%v", c.lowPower(), c.PTZ, typ, hevc)
+				for _, v := range c.Skill.Videos {
+					m.log("nudi %dx%d (stream %d, kodek %d)", v.Width, v.Height, v.StreamType, v.CodecType)
+				}
+				m.out.Event("cam", "ptz", c.PTZ, "battery", c.lowPower())
+			}
+			cam = c
+		}
+		if fails == 0 {
+			m.state("wake", "")
+		}
+		t0 := time.Now()
+		life, err := m.play(ctx, hub, cam, q, func(l *Live) {
+			fails = 0
+			m.log("slika za %.1f s, %dx%d, %s, faza %d", time.Since(t0).Seconds(), l.w, l.h, l.Via(), m.getStage())
+			m.state("live", "")
+		})
+		if ctx.Err() != nil {
+			return
+		}
+		if life == 0 {
+			cam = nil
+			failed(err)
+			continue
+		}
+		m.log("slika stala nakon %d s: %v", int(life.Seconds()), err)
+		m.state("stall", "")
+		if cam.lowPower() {
+			if life < 50*time.Second {
+				short++
+				if s := m.getStage(); s < stagePTZ || short >= 2 {
+					m.escalate(cam)
+					short = 0
+				}
+			} else {
+				short = 0
+			}
+		}
+		if life < 3*time.Second {
+			sleep(ctx, 2*time.Second)
+		}
+	}
+}
+
+func (m *Manager) getStage() int {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.stage
+}
+
+func (m *Manager) escalate(cam *Camera) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.stage >= stageRelay {
+		return
+	}
+	m.stage++
+	if m.stage == stageRes && cam.Skill.WebRTC&(1<<5) == 0 {
+		m.stage++
+	}
+	if m.stage == stagePTZ && !cam.PTZ {
+		m.stage++
+	}
+	m.out.Event("stage", "n", m.stage)
+}
+
+// play drži jedan prikaz dok slika ne stane i vraća koliko je slika trajala.
+func (m *Manager) play(ctx context.Context, hub *Hub, cam *Camera, q string, live func(*Live)) (time.Duration, error) {
+	awake := make(chan struct{}, 1)
+	hub.onAwake(func() {
+		select {
+		case awake <- struct{}{}:
+		default:
+		}
+	})
+	defer hub.onAwake(nil)
+	select {
+	case <-m.swap:
+	default:
+	}
+
+	cur := NewLive(hub, cam, q, m.frame)
+	var next *Live
+	m.sinks(cur, nil)
+	defer func() {
+		m.sinks(nil, nil)
+		cur.Close()
+		if next != nil {
+			next.Close()
+		}
+	}()
+	if err := cur.Open(ctx, awake); err != nil {
+		return 0, err
+	}
+	live(cur)
+
+	start, since := time.Now(), time.Now()
+	tick := time.NewTicker(400 * time.Millisecond)
+	defer tick.Stop()
+	beat := time.NewTicker(beatEvery)
+	defer beat.Stop()
+	stat := time.NewTicker(10 * time.Second)
+	defer stat.Stop()
+	nextErr := make(chan error, 1)
+	var frames, bytes int64
+	frozen := false
+	died := cur.done
+
+	for {
+		select {
+		case <-ctx.Done():
+			return time.Since(start), ctx.Err()
+
+		case <-died:
+			if next == nil {
+				return time.Since(start), cur.err
+			}
+			died = nil // čeka se nova veza koja je već u toku
+			frozen = true
+			m.state("stall", "")
+
+		case <-beat.C:
+			if cam.lowPower() {
+				m.beat(hub, cam, cur)
+			}
+
+		case l := <-m.swap:
+			old := cur
+			cur, next, since = l, nil, time.Now()
+			died = cur.done
+			frames, bytes = 0, 0
+			old.Close()
+			if frozen {
+				frozen = false
+				m.state("live", "")
+			}
+
+		case err := <-nextErr:
+			if err != nil && next != nil {
+				m.log("rezervna veza nije uspjela: %v", err)
+				next = nil
+				m.sinks(cur, nil)
+				if frozen {
+					return time.Since(start), err
+				}
+				since = time.Now().Add(-relayAfter / 2)
+			}
+
+		case <-tick.C:
+			if idle := cur.Idle(); idle > frozenAfter && !frozen {
+				if next == nil {
+					return time.Since(start) - idle, errStopped
+				}
+				frozen = true
+				m.state("stall", "")
+			}
+			if next == nil && cam.lowPower() && m.getStage() >= stageRelay && time.Since(since) > relayAfter {
+				n := NewLive(hub, cam, q, m.frame)
+				next = n
+				m.sinks(cur, n)
+				go func() { nextErr <- n.Open(ctx, nil) }()
+			}
+
+		case <-stat.C:
+			f, b := cur.frames.Load(), cur.bytes.Load()
+			m.out.Event("stat", "fps", float64(f-frames)/10, "kbps", (b-bytes)*8/10000,
+				"live", int(time.Since(start).Seconds()), "stage", m.getStage(), "via", cur.Via(), "w", cur.w, "h", cur.h)
+			frames, bytes = f, b
+		}
+	}
+}
+
+// beat kameri kaže da je neko još gleda.
+func (m *Manager) beat(hub *Hub, cam *Camera, cur *Live) {
+	stage := m.getStage()
+	go func() {
+		_ = hub.Wake(cam)
+		if stage >= stageRes && cam.Skill.WebRTC&(1<<5) != 0 {
+			cur.Resolution()
+		}
+	}()
+	if stage >= stagePTZ && cam.PTZ {
+		select {
+		case m.ptz <- "beat":
+		default:
+		}
+	}
+}
+
+func (m *Manager) sinks(active, next *Live) {
+	m.sinkMu.Lock()
+	m.active, m.next = active, next
+	m.sinkMu.Unlock()
+}
+
+func (m *Manager) frame(l *Live, f Frame) {
+	m.sinkMu.Lock()
+	defer m.sinkMu.Unlock()
+	if l == m.next && f.Key {
+		m.active, m.next = l, nil
+		select {
+		case m.swap <- l:
+		default:
+		}
+	}
+	if l != m.active {
+		return
+	}
+	if f.W != m.vw || f.H != m.vh || f.HEVC != m.vhevc {
+		m.vw, m.vh, m.vhevc = f.W, f.H, f.HEVC
+		m.out.Event("video", "w", f.W, "h", f.H, "hevc", f.HEVC)
+	}
+	m.out.Video(f)
+}
+
+// Keyframe traži punu sliku, npr. kad se dekoder tek upalio.
+func (m *Manager) Keyframe() {
+	m.sinkMu.Lock()
+	l := m.active
+	m.sinkMu.Unlock()
+	if l != nil && l.pc != nil {
+		l.keyframe()
+	}
+}
+
+func (m *Manager) PTZ(dir string) {
+	select {
+	case m.ptz <- dir:
+	default:
+	}
+}
+
+func (m *Manager) ptzLoop() {
+	moving := false
+	var began time.Time
+	guard := time.NewTimer(time.Hour)
+	send := func(dir string) {
+		m.mu.Lock()
+		acc, dev := m.acc, m.dev
+		m.mu.Unlock()
+		if acc == nil || dev == "" {
+			return
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+		defer cancel()
+		if err := acc.PTZ(ctx, dev, dir); err != nil {
+			m.log("okretanje %q: %v", dir, err)
+			m.out.Event("ptz", "ok", false, "msg", err.Error())
+		} else if dir != "" {
+			m.out.Event("ptz", "ok", true, "msg", "")
+		}
+	}
+	for {
+		select {
+		case dir := <-m.ptz:
+			switch {
+			case dir == "beat":
+				if !moving {
+					send("")
+				}
+			case dir != "":
+				send(dir)
+				moving, began = true, time.Now()
+				guard.Reset(8 * time.Second)
+			case moving:
+				if d := 300*time.Millisecond - time.Since(began); d > 0 {
+					time.Sleep(d)
+				}
+				send("")
+				moving = false
+			}
+		case <-guard.C: // ako „stani" nikad ne stigne
+			if moving {
+				send("")
+				moving = false
+			}
+		}
+	}
+}
