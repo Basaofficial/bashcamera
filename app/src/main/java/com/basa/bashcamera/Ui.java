@@ -42,13 +42,14 @@ final class Ui {
     /** Red u meniju: naziv lijevo, vrijednost desno. Označen red je bijel, kao na Apple TV-u. */
     static final class Row extends LinearLayout {
         final TextView name, value;
+        Runnable left; // red je izgubio izbor
 
         Row(Context c, String title, String val, Runnable click) {
             super(c);
             setGravity(Gravity.CENTER_VERTICAL);
-            setMinimumHeight(dp(c, 48));
+            setMinimumHeight(dp(c, 44));
             int p = dp(c, 18);
-            setPadding(p, dp(c, 8), p, dp(c, 8));
+            setPadding(p, dp(c, 7), p, dp(c, 7));
             name = text(c, title, 17, INK, true);
             value = text(c, val, 16, SOFT, false);
             value.setGravity(Gravity.END);
@@ -60,9 +61,12 @@ final class Ui {
             addView(value, v);
             setFocusable(true);
             setClickable(true);
-            setOnClickListener(x -> click.run());
-            setOnFocusChangeListener((x, on) -> paint(on));
-            setLayoutParams(wide(c, 8));
+            if (click != null) setOnClickListener(x -> click.run());
+            setOnFocusChangeListener((x, on) -> {
+                paint(on);
+                if (!on && left != null) left.run();
+            });
+            setLayoutParams(wide(c, 7));
             paint(false);
         }
 

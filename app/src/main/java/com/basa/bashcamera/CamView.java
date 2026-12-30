@@ -2,12 +2,11 @@ package com.basa.bashcamera;
 
 import android.content.Context;
 import android.graphics.*;
-import android.graphics.drawable.GradientDrawable;
 import android.view.*;
 import android.widget.*;
 import org.json.JSONObject;
 
-/** Slika s kamere s natpisom dok se kamera budi. Zadnja slika ostaje dok ne stigne nova. */
+/** Slika s kamere, bez okvira i pozadine. Dok nema slike, preko nje stoji natpis; zadnja slika ostaje dok ne stigne nova. */
 final class CamView extends FrameLayout implements TextureView.SurfaceTextureListener, Core.Listener {
     Surface surface;
     private final TextureView video;
@@ -20,8 +19,9 @@ final class CamView extends FrameLayout implements TextureView.SurfaceTextureLis
         super(c);
         fit = !window;
         textSize = window ? 12 : 20;
-        setBackgroundColor(Color.BLACK);
+        if (fit) setBackgroundColor(Color.BLACK);
         video = new TextureView(c);
+        if (window) video.setOpaque(false); // prije prve slike se vidi ono ispod
         video.setSurfaceTextureListener(this);
         addView(video, new LayoutParams(-1, -1, Gravity.CENTER));
         label = Ui.text(c, "", textSize, Ui.INK, true);
@@ -29,20 +29,8 @@ final class CamView extends FrameLayout implements TextureView.SurfaceTextureLis
         label.setBackgroundColor(0x99000000);
         int p = Ui.dp(c, 8);
         label.setPadding(p, p, p, p);
+        label.setAlpha(0);
         addView(label, new LayoutParams(-1, -1));
-        if (window) {
-            final int r = Ui.dp(c, 10);
-            setOutlineProvider(new ViewOutlineProvider() {
-                @Override public void getOutline(View v, Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), r); }
-            });
-            setClipToOutline(true);
-            GradientDrawable g = new GradientDrawable();
-            g.setCornerRadius(r);
-            g.setStroke(Ui.dp(c, 1), 0x40FFFFFF);
-            View edge = new View(c);
-            edge.setBackground(g);
-            addView(edge, new LayoutParams(-1, -1));
-        }
     }
 
     float ratio() { return ratio; }
@@ -81,20 +69,20 @@ final class CamView extends FrameLayout implements TextureView.SurfaceTextureLis
     @Override public void changed(String ev, JSONObject e) { if (ev.equals("state")) show(); }
 
     private void show() {
-        Core k = Core.get(getContext());
-        String t = text(k.state);
+        String t = text(Core.get(getContext()).state, Prefs.dahua(Prefs.cam(getContext())));
         boolean on = !t.isEmpty();
         if (on) label.setText(t);
         label.animate().cancel();
         label.animate().alpha(on ? 1 : 0).setStartDelay(on ? 600 : 0).setDuration(250).start();
     }
 
-    static String text(String state) {
+    private static String text(String state, boolean dahua) {
         switch (state) {
             case "login": return "Povezujem se…";
-            case "wake": case "stall": return "Budim kameru…";
+            case "wake": return "Budim kameru…";
+            case "stall": return dahua ? "Nema slike,\nspajam se ponovo…" : "Budim kameru…";
             case "retry": return "Kamera se ne javlja,\npokušavam ponovo";
-            case "error": return "Prijava nije uspjela.\nOtvori Bash Camera.";
+            case "error": return dahua ? "Šifra više ne važi.\nOtvori Bash Camera." : "Prijava nije uspjela.\nOtvori Bash Camera.";
             default: return "";
         }
     }

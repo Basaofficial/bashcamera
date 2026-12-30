@@ -1,4 +1,4 @@
-// bashcam: jezgro aplikacije Bash Camera. Prijavi se na Tuya račun, drži kameru budnom i šalje sliku aplikaciji.
+// bashcam: jezgro aplikacije Bash Camera. Nađe kamere na mreži, prijavi se, drži sliku živom i šalje je aplikaciji.
 //
 // Ulaz su JSON komande, jedna po redu. Kad se ulaz zatvori, program se ugasi.
 package main
@@ -6,22 +6,23 @@ package main
 import (
 	"bufio"
 	"encoding/json"
+	"net/netip"
 	"os"
 	"runtime/debug"
 )
 
 type Cmd struct {
-	Cmd    string `json:"cmd"`
-	Region string `json:"region"`
-	User   string `json:"user"`
-	Pass   string `json:"pass"`
-	Dev    string `json:"dev"`
-	Q      string `json:"q"`
-	Dir    string `json:"dir"`
-	IP     string `json:"ip"`
-	Stage  int    `json:"stage"`
-	Known  bool   `json:"known"`
-	On     bool   `json:"on"`
+	Cmd  string         `json:"cmd"`
+	Cam  *Cam           `json:"cam"`
+	Kind string         `json:"kind"`
+	Host string         `json:"host"`
+	User string         `json:"user"`
+	Pass string         `json:"pass"`
+	Dev  string         `json:"dev"`
+	Q    string         `json:"q"`
+	Dir  string         `json:"dir"`
+	Nets []netip.Prefix `json:"nets"` // adrese TV-a s dužinom mreže, npr. 192.168.1.20/24
+	On   bool           `json:"on"`
 }
 
 func main() {
@@ -41,16 +42,12 @@ func main() {
 			continue
 		}
 		switch c.Cmd {
-		case "account": // spremljeni račun; prazan znači odjavu
+		case "camera": // izabrana kamera; bez nje je sve ugašeno
 			m.Set(func() {
-				m.acc, m.dev = nil, ""
-				if c.User != "" && c.Dev != "" {
-					m.acc, m.dev = NewAccount(c.Region, c.User, c.Pass), c.Dev
-				}
+				m.Use(c.Cam, c.Nets)
 				if c.Q != "" {
 					m.quality = c.Q
 				}
-				m.stage, m.known, m.good = min(max(c.Stage, 0), stageRelay), c.Known, -1
 				m.want = c.On
 			})
 		case "play":
@@ -63,16 +60,16 @@ func main() {
 			m.PTZ(c.Dir)
 		case "setup":
 			if c.On {
-				s.Start(c.IP)
+				s.Start(c.Nets)
 			} else {
 				s.Stop()
 			}
 		case "login": // upisano daljinskim na samom TV-u
 			go func() {
-				cams, err := s.Login(c.User, c.Pass)
+				cams, err := s.Login(c.Kind, c.Host, c.User, c.Pass)
 				msg := ""
 				if err != nil {
-					msg = human(err)
+					msg = human(c.Kind, err)
 				}
 				out.Event("login", "ok", err == nil, "msg", msg, "cams", cams)
 			}()

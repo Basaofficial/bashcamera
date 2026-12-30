@@ -37,8 +37,8 @@ def read():
 
 
 threading.Thread(target=read, daemon=True).start()
-send(cmd="account", region="eu-central", user="test@primjer.ba", dev="bf0000testcam", q="sd", stage=stage, on=True,
-     **{"pass": hashlib.md5(b"tajna#1").hexdigest()})
+send(cmd="camera", q="sd", on=True, cam={"id": "bf0000testcam", "kind": "tuya", "region": "eu-central", "user": "test@primjer.ba",
+                                         "stage": stage, "pass": hashlib.md5(b"tajna#1").hexdigest()})
 time.sleep(secs)
 send(cmd="ptz", dir="LEFT")
 time.sleep(0.8)

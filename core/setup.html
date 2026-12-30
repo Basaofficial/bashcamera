@@ -10,7 +10,7 @@
 body{margin:0;min-height:100vh;background:#000;color:#fff;font:17px/1.45 -apple-system,system-ui,Roboto,"Segoe UI",sans-serif;
  padding:max(28px,env(safe-area-inset-top)) 20px 40px;display:flex;justify-content:center}
 main{width:100%;max-width:420px}
-h1{font-size:30px;letter-spacing:-.02em;margin:0 0 6px}
+h1{font-size:30px;line-height:1.15;letter-spacing:-.02em;margin:0 0 6px;overflow-wrap:anywhere}
 p{color:#a1a1a6;margin:0 0 22px}
 label{display:block;font-size:14px;color:#a1a1a6;margin:0 0 6px 4px}
 input{width:100%;height:54px;border-radius:14px;border:1px solid #ffffff26;background:#1c1c1e;color:#fff;font:inherit;padding:0 16px;margin:0 0 16px;outline:0}
@@ -18,39 +18,89 @@ input:focus{border-color:#4aa8ff}
 .pw{position:relative}.pw input{padding-right:88px}
 .pw button{position:absolute;right:6px;top:7px;height:40px;padding:0 12px;border:0;background:none;color:#4aa8ff;font:inherit;font-size:15px}
 button.main,button.cam{width:100%;min-height:54px;border-radius:14px;border:1px solid #ffffff33;background:#ffffff1a;color:#fff;font:inherit;font-weight:600}
-button.cam{margin:0 0 12px;text-align:left;padding:14px 16px}
+button.cam{margin:0 0 10px;text-align:left;padding:12px 16px;overflow-wrap:anywhere}
+button.cam small{display:block;margin:0;font-weight:400;font-size:14px;color:#a1a1a6}
+button.link{border:0;background:none;color:#4aa8ff;font:inherit;padding:14px 4px;display:block;text-align:left}
 button:active{background:#ffffff33}
 button[disabled]{opacity:.5}
-#msg{margin:16px 4px 0;color:#ff8a80;min-height:24px}
-small{display:block;color:#7c7c80;font-size:13px;margin:22px 4px 0}
-[hidden]{display:none}
+.err{margin:16px 4px 0;color:#ff8a80;min-height:24px}
+form small{display:block;color:#7c7c80;font-size:13px;margin:22px 4px 0}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
 <main>
- <form id="f">
-  <h1>Poveži kameru</h1>
-  <p>Prijavi se istim nalogom kao u aplikaciji LSC Smart Connect.</p>
-  <label for="u">E-mail</label>
-  <input id="u" type="email" autocomplete="username" autocapitalize="none" required>
-  <label for="p">Lozinka</label>
+ <section id="a">
+  <h1>Dodaj kameru</h1>
+  <p id="seek" role="status">Tražim Dahua kamere na tvojoj mreži…</p>
+  <div id="found"></div>
+  <div class="err" id="note" role="alert" hidden></div>
+  <button class="link" id="byip">Upiši adresu Dahua kamere</button>
+  <button class="link" id="lsc">Kamera iz aplikacije LSC Smart Connect</button>
+ </section>
+ <form id="f" hidden>
+  <h1 id="ft"></h1>
+  <p id="fp"></p>
+  <div id="hb"><label for="h">Adresa kamere</label>
+  <input id="h" inputmode="url" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="192.168.1.108"></div>
+  <label for="u" id="ul"></label>
+  <input id="u" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+  <label for="p">Šifra</label>
   <div class="pw"><input id="p" type="password" autocomplete="current-password" required><button type="button" id="s">Prikaži</button></div>
   <button class="main" id="b">Poveži</button>
-  <div id="msg" role="alert"></div>
-  <small>Lozinka ide šifrovana na tvoj TV, a s njega samo na Tuya server. TV pamti njen otisak, ne samu lozinku.</small>
+  <div class="err" id="msg" role="alert"></div>
+  <button type="button" class="link" id="back">Nazad na listu</button>
+  <small id="fs"></small>
  </form>
- <section id="c" hidden><h1>Koja kamera?</h1><p>Izaberi onu koju želiš na TV-u.</p><div id="l"></div></section>
- <section id="ok" hidden><h1>Gotovo</h1><p>Pogledaj TV: kamera se budi, slika stiže za desetak sekundi. Ovu stranicu možeš zatvoriti.</p></section>
+ <section id="c" hidden><h1>Koja kamera?</h1><p>Izaberi onu koju želiš na TV-u. Ostale možeš izabrati kasnije.</p><div id="l"></div></section>
+ <section id="ok" hidden><h1>Gotovo</h1><p>Pogledaj TV, slika stiže za koji trenutak. Ovu stranicu možeš zatvoriti.</p></section>
 </main>
 <script>/*NACL*/</script>
 <script>
 const $=id=>document.getElementById(id), pub=unb("{{PUB}}"), base="/{{KEY}}/";
+let kind="dahua", host="", step="a", seen="";
 function unb(s){return Uint8Array.from(atob(s),c=>c.charCodeAt(0))}
 function b64(a){let s="";for(const x of a)s+=String.fromCharCode(x);return btoa(s)}
-function show(id){for(const x of["f","c","ok"])$(x).hidden=x!==id}
+function show(id){step=id;for(const x of["a","f","c","ok"])$(x).hidden=x!==id;scrollTo(0,0)}
+function cam(name,sub,go){
+ const b=document.createElement("button");b.className="cam";b.textContent=name;
+ if(sub){const s=document.createElement("small");s.textContent=sub;b.append(s)}
+ b.onclick=go;return b;
+}
+async function look(){
+ if(step==="a")try{
+  const t=await(await fetch(base+"found")).text();
+  if(t!==seen){seen=t;list(JSON.parse(t))}
+ }catch(e){if(step==="a"){seen="";$("seek").textContent="TV je zatvorio dodavanje. Skeniraj novi kod."}}
+ if(step!=="ok")setTimeout(look,1500);
+}
+function list(r){
+  const n=r.cams.length;
+  $("found").replaceChildren(...r.cams.map(d=>cam(d.name,d.ip+(d.ch>1?" · "+d.ch+" kanala":"")+(d.other?" · druga mreža":"")+(d.fresh?" · nema šifru":""),()=>open_(d))));
+  $("seek").textContent=n?"Dahua kamere na tvojoj mreži:":r.busy?"Tražim Dahua kamere na tvojoj mreži…":"Nijedna Dahua kamera se nije javila. Provjeri da je na istoj mreži kao TV, ili upiši njenu adresu.";
+}
+function open_(d){
+ $("note").hidden=true;
+ if(d.fresh||d.other){
+  $("note").textContent=d.fresh?"Ova kamera još nema šifru. Prvo je podesi u aplikaciji DMSS ili ConfigTool.":"Ova kamera ima adresu "+d.ip+", a TV je u drugoj mreži. Promijeni joj adresu u aplikaciji ConfigTool.";
+  $("note").hidden=false;return;
+ }
+ login("dahua",d.name,d.ip);
+}
+function login(k,title,ip){
+ kind=k;host=ip;const d=k==="dahua";
+ $("ft").textContent=title;$("fp").textContent=d?(ip||"Adresu vidiš u ruteru ili u aplikaciji DMSS."):"Prijavi se istim nalogom kao u toj aplikaciji.";
+ $("hb").hidden=!d||!!ip;$("ul").textContent=d?"Korisnik":"E-mail";
+ $("u").value=d?"admin":"";$("u").type=d?"text":"email";$("p").value="";$("msg").textContent="";
+ $("fs").textContent=d?"Šifra ide šifrovana na tvoj TV i ostaje na njemu. Upiši je pažljivo: Dahua kamera poslije nekoliko pogrešnih pokušaja zaključa nalog.":"Šifra ide šifrovana na tvoj TV, a s njega samo na Tuya server. TV pamti njen otisak, ne samu šifru.";
+ show("f");(d?(ip?$("p"):$("h")):$("u")).focus();
+}
+$("byip").onclick=()=>login("dahua","Dahua kamera","");
+$("lsc").onclick=()=>login("tuya","LSC Smart Connect","");
+$("back").onclick=()=>show("a");
 async function post(path,body){
  const r=await fetch(base+path,{method:"POST",body:JSON.stringify(body)});
- if(!r.ok)throw Error("TV je zatvorio povezivanje. Skeniraj novi kod.");
+ if(!r.ok)throw Error("TV je zatvorio dodavanje. Skeniraj novi kod.");
  return r.json();
 }
 $("s").onclick=()=>{const p=$("p"),h=p.type==="password";p.type=h?"text":"password";$("s").textContent=h?"Sakrij":"Prikaži"};
@@ -62,18 +112,16 @@ $("f").onsubmit=async e=>{
  e.preventDefault();$("msg").textContent="";$("b").disabled=true;$("b").textContent="Prijavljujem se…";
  try{
   const k=nacl.box.keyPair(),n=nacl.randomBytes(24);
-  const m=new TextEncoder().encode(JSON.stringify({user:$("u").value,pass:$("p").value}));
+  const m=new TextEncoder().encode(JSON.stringify({kind,host:host||$("h").value,user:$("u").value,pass:$("p").value}));
   const r=await post("login",{pub:b64(k.publicKey),nonce:b64(n),box:b64(nacl.box(m,n,pub,k.secretKey))});
   if(!r.ok)throw Error(r.msg);
   $("p").value="";
   if(r.cams.length===1)await pick(r.cams[0].id);
-  else{
-   $("l").replaceChildren(...r.cams.map(c=>{const b=document.createElement("button");b.className="cam";b.textContent=c.name||"Kamera";b.onclick=()=>pick(c.id);return b}));
-   show("c");
-  }
- }catch(e){$("msg").textContent=e.message==="Failed to fetch"?"Telefon ne vidi TV. Moraju biti na istom Wi-Fi-ju.":e.message}
+  else{$("l").replaceChildren(...r.cams.map(c=>cam(c.name||"Kamera","",()=>pick(c.id))));show("c")}
+ }catch(e){$("msg").textContent=e.message==="Failed to fetch"?"Telefon ne vidi TV. Moraju biti na istoj mreži.":e.message}
  $("b").disabled=false;$("b").textContent="Poveži";
 };
+look();
 </script>
 </body>
 </html>

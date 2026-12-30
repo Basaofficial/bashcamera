@@ -2,6 +2,7 @@ package com.basa.bashcamera;
 
 import android.content.*;
 import android.content.pm.ApplicationInfo;
+import android.net.wifi.WifiManager;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.Surface;
@@ -34,10 +35,15 @@ final class Core implements Player.Host {
 
     private Process proc;
     private boolean setup, playing;
+    private String quality = "";
+    private boolean weak; // TV nema dekoder za oštru sliku
+    private WifiManager.MulticastLock ears;
 
     String state = "off", message = "";
     JSONObject stat;
-    boolean battery;
+    boolean battery, turns;
+    JSONArray found = new JSONArray(); // Dahua kamere nađene na mreži
+    boolean seeking;
     final ArrayDeque<String> log = new ArrayDeque<>();
 
     // dijeli se s niti koja čita jezgro
@@ -46,6 +52,7 @@ final class Core implements Player.Host {
     private Player player;
     private CamView shown;
     private int w, h;
+    private int dw, dh; // omjer za prikaz, samo iz glavne niti
     private boolean hevc;
 
     private Core(Context c) { ctx = c; }
@@ -79,43 +86,120 @@ final class Core implements Player.Host {
         if (on ? wanted.add(who) : wanted.remove(who)) update();
     }
 
+    /** Kameri čija šifra više ne važi app se ne javlja, da joj ne zaključa nalog. */
+    private boolean may() {
+        JSONObject c = Prefs.cam(ctx);
+        return !wanted.isEmpty() && c != null && !c.optBoolean("bad");
+    }
+
+    /** Na punom ekranu Dahua kamera daje oštru sliku; baterijsku ne vrijedi zbog toga ponovo buditi. */
+    private String q() {
+        if (weak) return "sd";
+        return wanted.contains("full") && Prefs.dahua(Prefs.cam(ctx)) ? "hd" : Prefs.sp(ctx).getString("q", "sd");
+    }
+
     private void update() {
-        boolean play = !wanted.isEmpty() && Prefs.hasAccount(ctx);
+        boolean play = may();
         ui.removeCallbacks(quit);
         if (play || setup) {
             if (proc == null) { playing = play; spawn(); return; }
         } else if (proc != null) ui.postDelayed(quit, 20000);
         if (play != playing) {
             playing = play;
-            send(cmd("play", "on", play));
+            if (!q().equals(quality)) camera();
+            else send(cmd("play", "on", play));
+        } else if (play && !q().equals(quality)) {
+            quality = q();
+            send(cmd("quality", "q", quality));
         }
+        denied();
     }
 
-    /** Pošalje jezgru spremljeni nalog i postavke. */
-    void account() {
-        SharedPreferences s = Prefs.sp(ctx);
-        playing = !wanted.isEmpty() && Prefs.hasAccount(ctx);
+    private void denied() {
+        JSONObject c = Prefs.cam(ctx);
+        if (c == null || !c.optBoolean("bad") || state.equals("error")) return;
+        state = "error";
+        message = "Kamera više ne prima šifru. Otvori Kamere i upiši novu.";
+        fire("state", null);
+    }
+
+    /** Pošalje jezgru izabranu kameru i postavke. */
+    private void camera() {
+        playing = may();
+        quality = q();
+        JSONObject c = Prefs.cam(ctx);
+        send(cmd("camera", "cam", c == null ? JSONObject.NULL : c, "q", quality, "on", playing, "nets", nets()));
+    }
+
+    /** Prikaže drugu spremljenu kameru. */
+    void select(String id) {
+        Prefs.sp(ctx).edit().putString("cur", id).apply();
+        weak = false;
+        fresh();
+        if (proc == null) update(); else camera();
+        denied();
+    }
+
+    /** Sljedeća spremljena kamera; vraća njeno ime ili null kad je samo jedna. */
+    String next(int step) {
+        JSONArray a = Prefs.cams(ctx);
+        JSONObject cur = Prefs.cam(ctx);
+        if (a.length() < 2 || cur == null) return null;
+        for (int i = 0; i < a.length(); i++) {
+            if (!a.optJSONObject(i).optString("id").equals(cur.optString("id"))) continue;
+            JSONObject n = a.optJSONObject((i + step + a.length()) % a.length());
+            select(n.optString("id"));
+            return n.optString("name");
+        }
+        return null;
+    }
+
+    private void fresh() {
         synchronized (lock) { gop.clear(); }
-        send(cmd("account", "region", s.getString("region", ""), "user", s.getString("user", ""),
-                "pass", s.getString("pass", ""), "dev", s.getString("dev", ""),
-                "q", s.getString("q", "sd"), "stage", s.getInt("stage", 0), "known", s.getBoolean("known", false), "on", playing));
+        stat = null;
+        battery = turns = false;
+        state = "login";
+        message = "";
+        fire("state", null);
     }
 
     void quality(String q) {
         Prefs.sp(ctx).edit().putString("q", q).apply();
-        send(cmd("quality", "q", q));
+        weak = false;
+        update();
     }
 
     void ptz(String dir) { send(cmd("ptz", "dir", dir)); }
 
+    /** Pretraga mreže i stranica za telefon, dok je otvoren ekran za dodavanje. */
     void setup(boolean on) {
         setup = on;
+        if (on) { found = new JSONArray(); seeking = true; }
+        listen(on);
         boolean running = proc != null;
         update(); // ako jezgro tek kreće, spawn() sam pošalje i ovo
-        if (running) send(cmd("setup", "on", on, "ip", ip()));
+        if (running) send(cmd("setup", "on", on, "nets", nets()));
     }
 
-    void login(String user, String pass) { send(cmd("login", "user", user, "pass", pass)); }
+    /** Wi-Fi inače odbacuje poruke koje kamere šalju svima. */
+    private void listen(boolean on) {
+        try {
+            if (on && ears == null) {
+                ears = ((WifiManager) ctx.getSystemService(Context.WIFI_SERVICE)).createMulticastLock("kamere");
+                ears.setReferenceCounted(false);
+                ears.acquire();
+            } else if (!on && ears != null) {
+                ears.release();
+                ears = null;
+            }
+        } catch (RuntimeException e) {
+            log("Wi-Fi: " + e.getMessage());
+        }
+    }
+
+    void login(String kind, String host, String user, String pass) {
+        send(cmd("login", "kind", kind, "host", host, "user", user, "pass", pass));
+    }
     void pick(String dev) { send(cmd("pick", "dev", dev)); }
 
     void add(Listener l) { listeners.add(l); }
@@ -155,8 +239,8 @@ final class Core implements Player.Host {
                 }
             } catch (IOException ignored) {}
         }, "core-err").start();
-        account();
-        if (setup) send(cmd("setup", "on", true, "ip", ip()));
+        camera();
+        if (setup) send(cmd("setup", "on", true, "nets", nets()));
     }
 
     private void read(Process p) {
@@ -201,6 +285,7 @@ final class Core implements Player.Host {
                 case "state":
                     state = e.optString("s");
                     message = e.optString("msg");
+                    if (state.equals("off")) denied(); // razlog mora ostati vidljiv
                     break;
                 case "log":
                     log(e.optString("m"));
@@ -210,19 +295,27 @@ final class Core implements Player.Host {
                     break;
                 case "cam":
                     battery = e.optBoolean("battery");
+                    turns = e.optBoolean("ptz");
                     break;
-                case "stage":
-                    Prefs.sp(ctx).edit().putInt("stage", e.optInt("n")).putBoolean("known", e.optBoolean("known")).apply();
-                    log("faza " + e.optInt("n") + (e.optBoolean("known") ? ", zapamćena" : ", proba"));
+                case "save": // jezgro je o kameri saznalo nešto što treba zapamtiti
+                    Prefs.patch(ctx, e.optString("id"), e.optString("serial"), e.optJSONObject("set"));
+                    if (e.optJSONObject("set").optBoolean("bad")) update();
                     break;
-                case "account":
-                    Prefs.sp(ctx).edit().putString("region", e.optString("region")).putString("user", e.optString("user"))
-                            .putString("pass", e.optString("pass")).putString("dev", e.optString("dev"))
-                            .putString("name", e.optString("name")).putInt("stage", 0).putBoolean("known", false).apply();
-                    account();
+                case "added":
+                    Prefs.put(ctx, e.optJSONArray("cams"), e.optString("id"));
+                    weak = false;
+                    fresh();
+                    camera();
                     break;
-                case "video":
-                    for (CamView v : views) v.aspect(e.optInt("w"), e.optInt("h"));
+                case "found":
+                    found = e.optJSONArray("cams");
+                    if (found == null) found = new JSONArray();
+                    seeking = e.optBoolean("busy");
+                    break;
+                case "video": case "aspect":
+                    dw = e.optInt("dw");
+                    dh = e.optInt("dh");
+                    for (CamView v : views) v.aspect(dw, dh);
                     break;
             }
             fire(ev, e);
@@ -262,6 +355,15 @@ final class Core implements Player.Host {
 
     @Override public void needKey() { ui.post(() -> send(cmd("key"))); }
 
+    @Override public void hopeless() {
+        ui.post(() -> {
+            if (weak || !quality.equals("hd")) return;
+            log("TV ne može prikazati oštru sliku, vraćam običnu");
+            weak = true;
+            update();
+        });
+    }
+
     private void startPlayer() { // pod lock
         if (shown == null || shown.surface == null || w == 0) return;
         player = new Player(shown.surface, w, h, hevc, gop, this);
@@ -277,7 +379,7 @@ final class Core implements Player.Host {
     void attach(CamView v) {
         views.remove(v);
         views.add(v);
-        if (w > 0) v.aspect(w, h);
+        if (dw > 0) v.aspect(dw, dh);
         route();
     }
 
@@ -298,22 +400,23 @@ final class Core implements Player.Host {
 
     // ---------- mreža ----------
 
-    /** Adresa TV-a u kućnoj mreži. */
-    static String ip() {
-        String best = "";
+    /** Adrese TV-a u kućnoj mreži s dužinom mreže, npr. 192.168.1.20/24. Kabl i Wi-Fi su prvi. */
+    static JSONArray nets() {
+        List<String> home = new ArrayList<>(), rest = new ArrayList<>();
         try {
             for (NetworkInterface n : Collections.list(NetworkInterface.getNetworkInterfaces())) {
-                if (!n.isUp() || n.isLoopback()) continue;
                 String name = n.getName();
-                for (InetAddress a : Collections.list(n.getInetAddresses())) {
-                    if (!(a instanceof Inet4Address) || !a.isSiteLocalAddress()) continue;
-                    boolean home = name.startsWith("wlan") || name.startsWith("eth");
-                    if (home || best.isEmpty()) best = a.getHostAddress();
-                    if (home) return best;
+                if (!n.isUp() || n.isLoopback() || name.startsWith("tun") || name.startsWith("p2p")) continue;
+                for (InterfaceAddress a : n.getInterfaceAddresses()) {
+                    if (!(a.getAddress() instanceof Inet4Address) || !a.getAddress().isSiteLocalAddress()) continue;
+                    int bits = a.getNetworkPrefixLength();
+                    String s = a.getAddress().getHostAddress() + "/" + (bits < 8 || bits > 30 ? 24 : bits);
+                    (name.startsWith("wlan") || name.startsWith("eth") ? home : rest).add(s);
                 }
             }
         } catch (SocketException ignored) {}
-        return best;
+        home.addAll(rest);
+        return new JSONArray(home);
     }
 
     static boolean debug(Context c) { return (c.getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0; }

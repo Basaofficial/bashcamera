@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/netip"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -28,8 +29,11 @@ type Manager struct {
 	out *Out
 
 	mu      sync.Mutex
-	acc     *Account
+	cam     *Cam
+	acc     *Account // samo za Tuya kamere
 	dev     string
+	web     *rpc // samo za Dahua kamere, za okretanje
+	nets    []netip.Prefix
 	quality string
 	want    bool
 	stage   int
@@ -44,7 +48,9 @@ type Manager struct {
 	active, next *Live
 	swap         chan *Live
 	vw, vh       int
+	dw, dh       int
 	vhevc        bool
+	key          func() // traži punu sliku od Dahua kamere
 
 	ptz      chan string
 	beatFail atomic.Int32 // koliko je praznih komandi zaredom odbijeno
@@ -78,13 +84,30 @@ func (m *Manager) Set(f func()) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	f()
-	if !m.want || m.acc == nil || m.dev == "" {
+	if !m.want || m.cam == nil {
 		m.state("off", "")
 		return
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	m.cancel, m.done = cancel, make(chan struct{})
-	go m.loop(ctx, m.done, m.acc, m.dev, m.quality)
+	if m.cam.Kind == kindDahua {
+		go m.watch(ctx, m.done, m.cam, m.quality, m.nets)
+	} else {
+		go m.loop(ctx, m.done, m.acc, m.dev, m.quality)
+	}
+}
+
+// Use bira kameru. Zove se unutar Set.
+func (m *Manager) Use(c *Cam, nets []netip.Prefix) {
+	m.cam, m.acc, m.dev, m.web, m.nets = c, nil, "", nil, nets
+	switch {
+	case c == nil:
+	case c.Kind == kindDahua:
+		m.web = newRPC(c.Host, c.HTTP, c.User, c.Pass)
+	default:
+		m.acc, m.dev = NewAccount(c.Region, c.User, c.Pass), c.ID
+		m.stage, m.known, m.good = min(max(c.Stage, 0), stageRelay), c.Known, -1
+	}
 }
 
 func sleep(ctx context.Context, d time.Duration) {
@@ -203,7 +226,12 @@ func (c *Camera) has(stage int) bool {
 
 func (m *Manager) setStage(n int) { // pod m.mu
 	m.stage, m.trial = n, time.Now()
-	m.out.Event("stage", "n", n, "known", m.known)
+	how := "proba"
+	if m.known {
+		how = "zapamćena"
+	}
+	m.log("faza %d, %s", n, how)
+	m.out.Event("save", "id", m.dev, "set", map[string]any{"stage": n, "known": m.known})
 }
 
 // begin postavi početnu fazu za kameru koja još nije isprobana.
@@ -416,19 +444,45 @@ func (m *Manager) frame(l *Live, f Frame) {
 	if l != m.active {
 		return
 	}
+	m.show(f)
+}
+
+// show šalje sliku aplikaciji; prije toga javi novu veličinu ili omjer. Zove se pod m.sinkMu.
+func (m *Manager) show(f Frame) {
+	if f.DW == 0 {
+		f.DW, f.DH = f.W, f.H
+	}
 	if f.W != m.vw || f.H != m.vh || f.HEVC != m.vhevc {
-		m.vw, m.vh, m.vhevc = f.W, f.H, f.HEVC
-		m.out.Event("video", "w", f.W, "h", f.H, "hevc", f.HEVC)
+		m.vw, m.vh, m.vhevc, m.dw, m.dh = f.W, f.H, f.HEVC, f.DW, f.DH
+		m.out.Event("video", "w", f.W, "h", f.H, "dw", f.DW, "dh", f.DH, "hevc", f.HEVC)
+	} else if f.DW != m.dw || f.DH != m.dh {
+		m.dw, m.dh = f.DW, f.DH
+		m.out.Event("aspect", "dw", f.DW, "dh", f.DH)
 	}
 	m.out.Video(f)
+}
+
+// seen je veličina zadnje slike.
+func (m *Manager) seen() (int, int) {
+	m.sinkMu.Lock()
+	defer m.sinkMu.Unlock()
+	return m.vw, m.vh
+}
+
+func (m *Manager) setKey(f func()) {
+	m.sinkMu.Lock()
+	m.key = f
+	m.sinkMu.Unlock()
 }
 
 // Keyframe traži punu sliku, npr. kad se dekoder tek upalio.
 func (m *Manager) Keyframe() {
 	m.sinkMu.Lock()
-	l := m.active
+	l, key := m.active, m.key
 	m.sinkMu.Unlock()
-	if l != nil && l.pc != nil {
+	if key != nil {
+		go key()
+	} else if l != nil && l.pc != nil {
 		l.keyframe()
 	}
 }
@@ -440,20 +494,33 @@ func (m *Manager) PTZ(dir string) {
 	}
 }
 
+func (m *Manager) isDahua() bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.web != nil
+}
+
 func (m *Manager) ptzLoop() {
-	moving := false
+	moving, last := false, ""
 	var began time.Time
 	guard := time.NewTimer(time.Hour)
 	send := func(dir string) error {
 		m.mu.Lock()
-		acc, dev := m.acc, m.dev
+		cam, acc, web := m.cam, m.acc, m.web
 		m.mu.Unlock()
-		if acc == nil || dev == "" {
+		if cam == nil {
 			return nil
 		}
 		ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
 		defer cancel()
-		return acc.PTZ(ctx, dev, dir)
+		if web != nil { // Dahua traži da se zaustavi baš onaj smjer koji je pokrenut
+			if dir != "" {
+				last = dir
+				return web.turn(ctx, cam.Ch-1, dir, true)
+			}
+			return web.turn(ctx, cam.Ch-1, last, false)
+		}
+		return acc.PTZ(ctx, cam.ID, dir)
 	}
 	tell := func(dir string, err error) {
 		if err != nil {
@@ -467,6 +534,11 @@ func (m *Manager) ptzLoop() {
 		select {
 		case dir := <-m.ptz:
 			switch {
+			case dir == "ready": // otvoren je puni ekran: prijavi se unaprijed
+				last = ""
+				if m.isDahua() {
+					_ = send("")
+				}
 			case dir == "beat":
 				if moving {
 					break

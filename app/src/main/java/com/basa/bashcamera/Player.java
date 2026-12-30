@@ -13,7 +13,7 @@ final class Player extends Thread {
         Frame(byte[] d, boolean k, long p) { data = d; key = k; pts = p; }
     }
 
-    interface Host { void needKey(); void log(String s); }
+    interface Host { void needKey(); void log(String s); void hopeless(); }
 
     private final Surface surface;
     private final int w, h;
@@ -23,6 +23,7 @@ final class Player extends Thread {
     private volatile boolean run = true;
     private boolean wait = true; // dekoder mora početi od pune slike
     private long asked;
+    private boolean drew; // trenutni dekoder je dao bar jednu sliku
 
     Player(Surface s, int w, int h, boolean hevc, List<Frame> start, Host host) {
         super("player");
@@ -69,11 +70,12 @@ final class Player extends Thread {
     @Override public void run() {
         String mime = hevc ? "video/hevc" : "video/avc";
         List<String> names = decoders(mime, w, h);
-        if (names.isEmpty()) { host.log("TV nema dekoder za " + mime); return; }
+        if (names.isEmpty()) { host.log("TV nema dekoder za " + mime); host.hopeless(); return; }
         for (int n = 0; run; n++) { // svaki dekoder prvo sa svim opcijama, pa bez njih
             String name = names.get(n / 2 % names.size());
             boolean plain = n % 2 == 1;
             MediaCodec c = null;
+            drew = false;
             try {
                 Frame first = firstKey();
                 if (first == null) return;
@@ -101,7 +103,14 @@ final class Player extends Thread {
                 }
             }
             synchronized (q) { wait = true; }
-            if (run && n >= 2 * names.size() - 1) nap(1000);
+            if (!run) return;
+            if (drew) { // radio je pa stao, npr. dekoder je zauzela druga aplikacija: kreni ispočetka
+                n = -1;
+                nap(500);
+            } else if (n >= 2 * names.size() - 1) {
+                host.hopeless();
+                nap(1000);
+            }
         }
     }
 
@@ -129,7 +138,7 @@ final class Player extends Thread {
 
     private void loop(MediaCodec c, Frame f) {
         MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
-        int stuck = 0;
+        int stuck = 0, fed = 0;
         while (run) {
             if (f != null) {
                 int i = c.dequeueInputBuffer(150000);
@@ -145,11 +154,13 @@ final class Player extends Thread {
                     }
                     f = null;
                     stuck = 0;
+                    if (++fed > 60 && !drew) throw new IllegalStateException("prima, ali ne crta");
                 } else if (++stuck > 20) throw new IllegalStateException("zastao");
             }
             int o;
             while ((o = c.dequeueOutputBuffer(info, 0)) != MediaCodec.INFO_TRY_AGAIN_LATER) {
                 if (o < 0) continue;
+                drew = true;
                 boolean late;
                 synchronized (q) { late = q.size() > 4; } // sustiže uživo: međuslike ne crta
                 c.releaseOutputBuffer(o, !late);

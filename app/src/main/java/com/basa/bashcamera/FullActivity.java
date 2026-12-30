@@ -6,7 +6,7 @@ import android.view.*;
 import android.widget.*;
 import org.json.JSONObject;
 
-/** Kamera preko cijelog ekrana; strelice na daljinskom je okreću. */
+/** Kamera preko cijelog ekrana; strelice na daljinskom je okreću, OK prelazi na sljedeću kameru. */
 public class FullActivity extends Activity implements Core.Listener {
     private final Handler h = new Handler(Looper.getMainLooper());
     private TextView hint;
@@ -27,8 +27,20 @@ public class FullActivity extends Activity implements Core.Listener {
         root.addView(hint, lp);
         setContentView(root);
         root.setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
-        root.setOnClickListener(v -> say("Drži strelicu da se kamera okreće. Nazad izlazi.", 5000));
-        say("Drži strelicu da se kamera okreće. Nazad izlazi.", 6000);
+        root.setOnClickListener(v -> next(1));
+        help(6000);
+    }
+
+    private void help(int ms) {
+        String s = Core.get(this).turns ? "Drži strelicu da se kamera okreće. " : "";
+        if (Prefs.cams(this).length() > 1) s += "OK prelazi na sljedeću kameru. ";
+        say(s + "Nazad izlazi.", ms);
+    }
+
+    private void next(int step) {
+        stop();
+        String name = Core.get(this).next(step);
+        if (name == null) help(5000); else say(name, 4000);
     }
 
     private final Runnable clear = () -> hint.animate().alpha(0).setDuration(300).start();
@@ -46,6 +58,7 @@ public class FullActivity extends Activity implements Core.Listener {
         Core.get(this).add(this);
         Core.get(this).want("full", true); // prvo ovo, da se veza s kamerom ne prekida
         OverlayService.hide("full", true);
+        Core.get(this).ptz("ready");
     }
 
     @Override protected void onStop() {
@@ -67,6 +80,11 @@ public class FullActivity extends Activity implements Core.Listener {
     }
 
     @Override public boolean onKeyDown(int key, KeyEvent e) {
+        boolean ok = key == KeyEvent.KEYCODE_DPAD_CENTER || key == KeyEvent.KEYCODE_ENTER;
+        if (ok || key == KeyEvent.KEYCODE_CHANNEL_UP || key == KeyEvent.KEYCODE_CHANNEL_DOWN) {
+            if (e.getRepeatCount() == 0) next(key == KeyEvent.KEYCODE_CHANNEL_DOWN ? -1 : 1);
+            return true;
+        }
         String d = dir(key);
         if (d == null) return super.onKeyDown(key, e);
         if (held != key) {
@@ -89,6 +107,6 @@ public class FullActivity extends Activity implements Core.Listener {
     }
 
     @Override public void changed(String ev, JSONObject e) {
-        if (ev.equals("ptz") && !e.optBoolean("ok")) say("Kamera nije prihvatila okretanje: " + e.optString("msg"), 5000);
+        if (ev.equals("ptz") && !e.optBoolean("ok")) say("Kamera se nije okrenula: " + e.optString("msg"), 5000);
     }
 }

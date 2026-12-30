@@ -25,7 +25,7 @@ public class OverlayService extends Service {
     /** Uskladi prozor s postavkama. */
     static void sync(Context c) {
         Intent i = new Intent(c, OverlayService.class);
-        if (Prefs.on(c) && Prefs.hasAccount(c)) {
+        if (Prefs.on(c) && Prefs.hasCam(c)) {
             if (me != null) { me.apply(); return; }
             try {
                 if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i); else c.startService(i);
@@ -35,7 +35,7 @@ public class OverlayService extends Service {
         } else c.stopService(i);
     }
 
-    /** Mali prozor se skloni dok je kamera na punom ekranu ili dok se bira nalog. */
+    /** Mali prozor se skloni dok je kamera na punom ekranu ili dok se dodaje kamera. */
     static void hide(String who, boolean on) {
         if ((on ? hidden.add(who) : hidden.remove(who)) && me != null) me.apply();
     }
@@ -85,7 +85,7 @@ public class OverlayService extends Service {
     }
 
     void apply() {
-        boolean on = Prefs.on(this) && Prefs.hasAccount(this) && allowed(this) && !asleep && hidden.isEmpty();
+        boolean on = Prefs.on(this) && Prefs.hasCam(this) && allowed(this) && !asleep && hidden.isEmpty();
         if (!on) {
             drop();
             Core.get(this).want("window", false);
@@ -136,6 +136,7 @@ public class OverlayService extends Service {
         lp.height = Math.round(lp.width / view.ratio());
         lp.x = Math.round(s.x * 0.022f);
         lp.y = Math.round(s.y * 0.035f);
+        lp.alpha = Prefs.ALPHA[Prefs.clear(this)];
         lp.gravity = (Prefs.left(this) ? Gravity.LEFT : Gravity.RIGHT) | (Prefs.top(this) ? Gravity.TOP : Gravity.BOTTOM);
     }
 

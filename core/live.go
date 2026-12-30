@@ -31,6 +31,7 @@ type Frame struct {
 	Key    bool
 	HEVC   bool
 	W, H   int
+	DW, DH int    // omjer za prikaz, 0 kad je isti kao W×H
 	Data   []byte // Annex B, cijela slika
 	Micros int64
 }

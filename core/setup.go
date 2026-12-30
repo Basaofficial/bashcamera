@@ -1,4 +1,4 @@
-// Povezivanje s telefona: TV pokaže QR kod, a prijava se upiše na telefonu.
+// Dodavanje kamere: pretraga mreže i prijava, na samom TV-u ili s telefona preko QR koda.
 // Lozinka se šifruje već na telefonu (NaCl box), jer kućna mreža nema HTTPS.
 package main
 
@@ -11,6 +11,7 @@ import (
 	"errors"
 	"net"
 	"net/http"
+	"net/netip"
 	"strings"
 	"sync"
 	"time"
@@ -36,13 +37,34 @@ type Setup struct {
 	priv  *[32]byte
 	tries int
 
+	scan   *Scan
+	cancel context.CancelFunc
+	found  []byte // zadnja lista nađenih, spremna za telefon
+
 	accMu sync.Mutex
-	acc   *Account
-	cams  []CamInfo
+	cams  []Cam // kamere kojima se upravo može pristupiti
 }
 
-func (s *Setup) Start(ip string) {
+func (s *Setup) Start(nets []netip.Prefix) {
 	s.Stop()
+	ctx, cancel := context.WithCancel(context.Background())
+	scan := &Scan{log: s.m.log}
+	scan.out = func(list []Device, busy bool) {
+		b, _ := json.Marshal(map[string]any{"cams": list, "busy": busy})
+		s.mu.Lock()
+		s.found = b
+		s.mu.Unlock()
+		s.out.Event("found", "cams", list, "busy", busy)
+	}
+	s.mu.Lock()
+	s.scan, s.cancel = scan, cancel
+	s.mu.Unlock()
+	go scan.Run(ctx, nets)
+
+	ip := "127.0.0.1"
+	if len(nets) > 0 {
+		ip = nets[0].Addr().String()
+	}
 	pub, priv, err := box.GenerateKey(rand.Reader)
 	if err != nil {
 		return
@@ -91,9 +113,12 @@ func (s *Setup) Start(ip string) {
 
 func (s *Setup) Stop() {
 	s.mu.Lock()
-	srv := s.srv
-	s.srv = nil
+	srv, cancel := s.srv, s.cancel
+	s.srv, s.cancel = nil, nil
 	s.mu.Unlock()
+	if cancel != nil {
+		cancel()
+	}
 	if srv != nil {
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 		defer cancel()
@@ -121,6 +146,12 @@ func (s *Setup) handle(w http.ResponseWriter, r *http.Request) {
 		page := strings.Replace(setupHTML, "/*NACL*/", naclJS, 1)
 		page = strings.Replace(page, "{{PUB}}", base64.StdEncoding.EncodeToString(pub[:]), 1)
 		_, _ = w.Write([]byte(strings.ReplaceAll(page, "{{KEY}}", key)))
+	case action == "found" && r.Method == "GET":
+		s.mu.Lock()
+		b := s.found
+		s.mu.Unlock()
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		_, _ = w.Write(b)
 	case action == "login" && r.Method == "POST":
 		var in struct{ Pub, Nonce, Box []byte }
 		if json.NewDecoder(http.MaxBytesReader(w, r.Body, 16<<10)).Decode(&in) != nil || len(in.Pub) != 32 || len(in.Nonce) != 24 {
@@ -128,37 +159,43 @@ func (s *Setup) handle(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		plain, ok := box.Open(nil, in.Box, (*[24]byte)(in.Nonce), (*[32]byte)(in.Pub), priv)
-		var c struct{ User, Pass string }
+		var c struct{ Kind, Host, User, Pass string }
 		if !ok || json.Unmarshal(plain, &c) != nil {
 			http.Error(w, "neispravan zahtjev", 400)
 			return
 		}
-		cams, err := s.Login(c.User, c.Pass)
-		reply(w, cams, err)
+		cams, err := s.Login(c.Kind, c.Host, c.User, c.Pass)
+		reply(w, c.Kind, cams, err)
 	case action == "pick" && r.Method == "POST":
 		var in struct{ ID string }
 		if json.NewDecoder(http.MaxBytesReader(w, r.Body, 4<<10)).Decode(&in) != nil {
 			http.Error(w, "neispravan zahtjev", 400)
 			return
 		}
-		reply(w, nil, s.Pick(in.ID))
+		reply(w, "", nil, s.Pick(in.ID))
 	default:
 		http.NotFound(w, r)
 	}
 }
 
-func reply(w http.ResponseWriter, cams []CamInfo, err error) {
+func reply(w http.ResponseWriter, kind string, cams []CamInfo, err error) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	m := map[string]any{"ok": err == nil, "cams": cams}
 	if err != nil {
-		m["msg"] = human(err)
+		m["msg"] = human(kind, err)
 	}
 	_ = json.NewEncoder(w).Encode(m)
 }
 
 // human prevodi česte greške u rečenicu koju korisnik razumije.
-func human(err error) string {
+func human(kind string, err error) string {
 	s := err.Error()
+	if kind == kindDahua {
+		if strings.HasSuffix(s, ".") { // već je napisana za korisnika
+			return s
+		}
+		return "Kamera nije odgovorila kako treba (" + s + ")."
+	}
 	up := strings.ToUpper(s)
 	var api *APIError
 	if errors.As(err, &api) {
@@ -176,28 +213,72 @@ func human(err error) string {
 	return s
 }
 
-// Login proba srednju pa istočnu Evropu i vrati kamere s računa.
-func (s *Setup) Login(user, pass string) ([]CamInfo, error) {
+// Login se prijavi i vrati kamere koje se mogu izabrati.
+func (s *Setup) Login(kind, host, user, pass string) ([]CamInfo, error) {
 	s.accMu.Lock()
 	defer s.accMu.Unlock()
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	defer cancel()
+	var cams []Cam
+	var err error
+	if kind == kindDahua {
+		cams, err = s.dahua(ctx, host, user, pass)
+	} else {
+		cams, err = tuyaLogin(ctx, user, pass)
+	}
+	if err != nil {
+		return nil, err
+	}
+	s.cams = cams
+	list := make([]CamInfo, len(cams))
+	for i, c := range cams {
+		list[i] = CamInfo{ID: c.ID, Name: c.Name}
+	}
+	return list, nil
+}
+
+func (s *Setup) dahua(ctx context.Context, host, user, pass string) ([]Cam, error) {
+	host, web, stream, err := parseHost(host)
+	if err != nil {
+		return nil, err
+	}
+	d := Device{IP: host}
+	s.mu.Lock()
+	scan := s.scan
+	s.mu.Unlock()
+	if scan != nil {
+		d = scan.find(host)
+	}
+	if web != 0 {
+		d.HTTP = web
+	}
+	if d.Fresh {
+		return nil, errors.New("Ova kamera još nema šifru. Prvo je podesi u aplikaciji DMSS ili ConfigTool.")
+	}
+	return dahuaLogin(ctx, d, stream, user, pass, s.m.log)
+}
+
+// tuyaLogin proba srednju pa istočnu Evropu i vrati kamere s naloga.
+func tuyaLogin(ctx context.Context, user, pass string) ([]Cam, error) {
 	if strings.TrimSpace(user) == "" || pass == "" {
 		return nil, errors.New("Upiši e-mail i lozinku.")
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
-	defer cancel()
 	var first error
 	for _, region := range []string{"eu-central", "eu-east"} {
 		acc := NewAccount(region, user, md5hex(pass))
 		err := acc.Login(ctx, true)
 		if err == nil {
-			cams, err := acc.Cameras(ctx)
+			list, err := acc.Cameras(ctx)
 			if err != nil {
 				return nil, err
 			}
-			if len(cams) == 0 {
+			if len(list) == 0 {
 				return nil, errors.New("Na ovom računu nema nijedne kamere.")
 			}
-			s.acc, s.cams = acc, cams
+			var cams []Cam
+			for _, c := range list {
+				cams = append(cams, Cam{ID: c.ID, Kind: kindTuya, Name: c.Name, User: acc.User, Pass: acc.PassMD5, Region: acc.Region.Name})
+			}
 			return cams, nil
 		}
 		if first == nil {
@@ -211,12 +292,13 @@ func (s *Setup) Login(user, pass string) ([]CamInfo, error) {
 	return nil, first
 }
 
+// Pick završi dodavanje: aplikacija dobije sve kamere s tog uređaja, a prikaže izabranu.
 func (s *Setup) Pick(id string) error {
 	s.accMu.Lock()
 	defer s.accMu.Unlock()
 	for _, c := range s.cams {
-		if c.ID == id && s.acc != nil {
-			s.out.Event("account", "region", s.acc.Region.Name, "user", s.acc.User, "pass", s.acc.PassMD5, "dev", c.ID, "name", c.Name)
+		if c.ID == id {
+			s.out.Event("added", "cams", s.cams, "id", id)
 			return nil
 		}
 	}

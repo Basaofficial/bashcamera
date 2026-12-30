@@ -435,6 +435,9 @@ func (c *camera) handle(m message) {
 func main() {
 	flag.Parse()
 	log.SetFlags(log.Ltime)
+	if *dOn {
+		runDahua()
+	}
 	f, err := os.Open(*fVideo)
 	if err != nil {
 		log.Fatal(err)
