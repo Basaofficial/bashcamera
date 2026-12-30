@@ -57,6 +57,7 @@ type rpc struct {
 	id      int
 	used    time.Time
 	ptz     map[int]int64 // kanal (od 0) → objekat za okretanje
+	refused error         // šifra je već jednom odbijena, ne troši nove pokušaje
 }
 
 type rpcReply struct {
@@ -165,6 +166,9 @@ func (p *rpcReply) refusal() error {
 
 // login se zove s držanim r.mu ili dok r još niko drugi ne koristi.
 func (r *rpc) login(ctx context.Context) error {
+	if r.refused != nil {
+		return r.refused
+	}
 	r.session, r.id = nil, 0
 	clear(r.ptz)
 	first, err := r.call(ctx, "/RPC2_Login", "global.login", map[string]any{"userName": r.user, "password": "", "clientType": "Web3.0"}, 0)
@@ -193,6 +197,9 @@ func (r *rpc) login(ctx context.Context) error {
 	}
 	if err != nil {
 		r.session = nil
+		if errors.As(err, new(errWrong)) || errors.As(err, new(errLocked)) {
+			r.refused = err
+		}
 		return err
 	}
 	if len(second.Session) > 0 && string(second.Session) != "null" {

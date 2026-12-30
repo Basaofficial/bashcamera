@@ -35,7 +35,7 @@ final class Core implements Player.Host {
 
     private Process proc;
     private boolean setup, playing;
-    private String quality = "";
+    private String quality = "", sent = "";
     private boolean weak; // TV nema dekoder za oštru sliku
     private WifiManager.MulticastLock ears;
 
@@ -128,6 +128,7 @@ final class Core implements Player.Host {
         playing = may();
         quality = q();
         JSONObject c = Prefs.cam(ctx);
+        sent = nets().toString();
         send(cmd("camera", "cam", c == null ? JSONObject.NULL : c, "q", quality, "on", playing, "nets", nets()));
     }
 
@@ -169,7 +170,7 @@ final class Core implements Player.Host {
         update();
     }
 
-    void ptz(String dir) { send(cmd("ptz", "dir", dir)); }
+    void ptz(String dir) { if (playing) send(cmd("ptz", "dir", dir)); }
 
     /** Pretraga mreže i stranica za telefon, dok je otvoren ekran za dodavanje. */
     void setup(boolean on) {
@@ -197,8 +198,12 @@ final class Core implements Player.Host {
         }
     }
 
-    void login(String kind, String host, String user, String pass) {
-        send(cmd("login", "kind", kind, "host", host, "user", user, "pass", pass));
+    private int logins;
+
+    /** Vraća broj prijave; odgovor na nju nosi isti broj. */
+    int login(String kind, String host, String user, String pass) {
+        send(cmd("login", "n", ++logins, "kind", kind, "host", host, "user", user, "pass", pass));
+        return logins;
     }
     void pick(String dev) { send(cmd("pick", "dev", dev)); }
 
@@ -286,6 +291,10 @@ final class Core implements Player.Host {
                     state = e.optString("s");
                     message = e.optString("msg");
                     if (state.equals("off")) denied(); // razlog mora ostati vidljiv
+                    if (state.equals("retry") && !nets().toString().equals(sent)) { // mreža se promijenila ili tek spojila
+                        sent = nets().toString();
+                        send(cmd("nets", "nets", nets()));
+                    }
                     break;
                 case "log":
                     log(e.optString("m"));

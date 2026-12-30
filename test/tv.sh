@@ -51,6 +51,10 @@ curl -s http://127.0.0.1:8880/test/drop; shot 15-poslije-prekida 5
 # dijagnostika
 adb shell am start -n $P/.MainActivity; sleep 2
 key DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_CENTER; shot 16-dijagnostika 11
+# uklanjanje kamere dugim pritiskom
+key BACK DPAD_DOWN DPAD_CENTER; sleep 1
+adb shell input keyevent --longpress DPAD_CENTER; shot 16b-ukloni 1
+key DPAD_CENTER; shot 16c-uklonjena 3
 prefs > "$OUT/postavke.txt"
 
 # 2. nadogradnja s verzije 1.0.7: stari zapis s LSC kamerom mora nastaviti raditi

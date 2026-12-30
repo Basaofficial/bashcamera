@@ -8,7 +8,7 @@ import android.provider.Settings;
 import android.text.InputType;
 import android.text.method.LinkMovementMethod;
 import android.view.*;
-import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.*;
 import android.widget.*;
 import java.util.*;
 import org.json.*;
@@ -32,7 +32,7 @@ public class MainActivity extends Activity implements Core.Listener {
     private JSONObject target; // izabrana Dahua kamera; null = nalog LSC Smart Connect
     private EditText host, user, pass;
     private Ui.Row send;
-    private boolean busy;
+    private int busy; // broj prijave koja je u toku, 0 kad je nema
     private JSONArray offer = new JSONArray();
 
     @Override protected void onCreate(Bundle b) {
@@ -97,8 +97,9 @@ public class MainActivity extends Activity implements Core.Listener {
         list = null;
         manual = send = null;
         host = user = pass = null;
-        busy = false;
+        busy = 0;
         rows.clear();
+        keyboard();
         switch (s) {
             case ADD: addScreen(); break;
             case TYPE: typeScreen(); break;
@@ -108,6 +109,11 @@ public class MainActivity extends Activity implements Core.Listener {
             case CAMS: camsScreen(); break;
             default: mainScreen();
         }
+    }
+
+    /** Skloni tastaturu, inače ostane preko sljedećeg ekrana. */
+    private void keyboard() {
+        ((InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(root.getWindowToken(), 0);
     }
 
     private boolean narrow() { return getResources().getConfiguration().screenWidthDp < 640; }
@@ -440,11 +446,11 @@ public class MainActivity extends Activity implements Core.Listener {
     }
 
     private void login(String at, String u, String p) {
-        if (busy) return;
-        busy = true;
+        if (busy != 0) return;
+        keyboard();
         error("");
         send.name.setText("Prijavljujem se…");
-        core.login(target == null ? "tuya" : "dahua", at, u, p);
+        busy = core.login(target == null ? "tuya" : "dahua", at, u, p);
     }
 
     private void error(String s) {
@@ -540,7 +546,8 @@ public class MainActivity extends Activity implements Core.Listener {
             case "setup": code(e); break;
             case "found": cameras(); break;
             case "login":
-                busy = false;
+                if (e.optInt("n") != busy && screen != PICK) break; // odgovor na prijavu od koje se odustalo
+                busy = 0;
                 if (send != null) send.name.setText("Poveži");
                 if (!e.optBoolean("ok")) { error(e.optString("msg")); break; }
                 offer = e.optJSONArray("cams");

@@ -48,6 +48,7 @@ var (
 	dLock   = flag.Int("lock", 30, "nalog je zaključan toliko sekundi")
 	dMute   = flag.Bool("mute", false, "ne odgovara na upit „ko si\"")
 	dMulti  = flag.Bool("multi", false, "odgovara svima u grupi, ne samo onome ko pita")
+	dNoSub  = flag.Bool("nosub", false, "mala slika je isključena")
 	dExtra  = flag.Bool("extra", false, "javi i kameru iz druge mreže i jednu bez šifre")
 )
 
@@ -307,6 +308,10 @@ func (d *dahua) session(c net.Conn) {
 			}
 			ch, _ := strconv.Atoi(u.Query().Get("channel"))
 			if u.Path != "/cam/realmonitor" || ch < 1 || ch > *dCh || *dCh > 1 && ch == 3 {
+				say("404 Not Found")
+				continue
+			}
+			if *dNoSub && u.Query().Get("subtype") == "1" {
 				say("404 Not Found")
 				continue
 			}

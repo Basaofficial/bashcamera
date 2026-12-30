@@ -31,7 +31,7 @@ class Fake:
 
 class Core:
     def __init__(self):
-        self.p = subprocess.Popen([core], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+        self.p = subprocess.Popen([core], stdin=subprocess.PIPE, stdout=subprocess.PIPE, env=dict(os.environ, BASHCAM_HURRY="1"))
         self.events, self.frames, self.t0 = [], [], time.time()
         threading.Thread(target=self.read, daemon=True).start()
 
@@ -231,11 +231,26 @@ def changed():
         cam = c.add(me)
         c.show(cam)
         f.test("pass", "nova")
-        e = c.wait("state", 40, ok=lambda e: e["s"] == "error")
-        time.sleep(8)
-        assert f.count("POGREŠNA") == 2, f.log
-        assert c.wait("save", 1, ok=lambda e: e["set"].get("bad"))
+        c.wait("state", 10, ok=lambda e: e["s"] == "retry" and "šifru" in e["msg"])
+        e = c.wait("state", 10, ok=lambda e: e["s"] == "error")
+        assert c.wait("save", 10, ok=lambda e: e["set"].get("bad"))
+        for _ in range(3):
+            c.send("ptz", dir="LEFT"); time.sleep(0.4); c.send("ptz", dir=""); time.sleep(0.4)
+        time.sleep(4)
+        assert f.count("POGREŠNA") == 4, f.log  # tri puta slika i jednom okretanje, manje od pet
         return e["msg"]
+    finally:
+        c.close(); f.close()
+
+
+def nosmall():
+    """Kamera bez male slike: prelazi na veliku, i pri prijavi i u prikazu."""
+    f, c = Fake("-nosub"), Core()
+    try:
+        c.show(c.add(me))
+        v = c.wait("video", 3)
+        assert (v["w"], v["h"]) == (1920, 1080), v
+        return "%dx%d" % (v["w"], v["h"])
     finally:
         c.close(); f.close()
 
@@ -272,7 +287,7 @@ def moved():
         c.close(); f.close()
 
 
-ALL = [find, group, silent, login, picture, sharp, recorder, changed, plain, moved]
+ALL = [find, group, silent, login, picture, sharp, recorder, changed, nosmall, plain, moved]
 bad = 0
 for t in ALL:
     if only and t.__name__ not in only:

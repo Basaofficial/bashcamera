@@ -91,10 +91,17 @@ func (m *Manager) Set(f func()) {
 	ctx, cancel := context.WithCancel(context.Background())
 	m.cancel, m.done = cancel, make(chan struct{})
 	if m.cam.Kind == kindDahua {
-		go m.watch(ctx, m.done, m.cam, m.quality, m.nets)
+		go m.watch(ctx, m.done, m.cam, m.quality)
 	} else {
 		go m.loop(ctx, m.done, m.acc, m.dev, m.quality)
 	}
+}
+
+// Nets javi nove adrese TV-a, npr. kad se Wi-Fi spoji poslije paljenja.
+func (m *Manager) Nets(n []netip.Prefix) {
+	m.mu.Lock()
+	m.nets = n
+	m.mu.Unlock()
 }
 
 // Use bira kameru. Zove se unutar Set.

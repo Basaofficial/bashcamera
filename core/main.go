@@ -23,6 +23,7 @@ type Cmd struct {
 	Dir  string         `json:"dir"`
 	Nets []netip.Prefix `json:"nets"` // adrese TV-a s dužinom mreže, npr. 192.168.1.20/24
 	On   bool           `json:"on"`
+	N    int            `json:"n"` // broj prijave, vraća se u odgovoru
 }
 
 func main() {
@@ -50,6 +51,8 @@ func main() {
 				}
 				m.want = c.On
 			})
+		case "nets":
+			m.Nets(c.Nets)
 		case "play":
 			m.Set(func() { m.want = c.On })
 		case "quality":
@@ -71,11 +74,11 @@ func main() {
 				if err != nil {
 					msg = human(c.Kind, err)
 				}
-				out.Event("login", "ok", err == nil, "msg", msg, "cams", cams)
+				out.Event("login", "n", c.N, "ok", err == nil, "msg", msg, "cams", cams)
 			}()
 		case "pick":
 			if err := s.Pick(c.Dev); err != nil {
-				out.Event("login", "ok", false, "msg", err.Error())
+				out.Event("login", "n", c.N, "ok", false, "msg", err.Error())
 			}
 		}
 	}

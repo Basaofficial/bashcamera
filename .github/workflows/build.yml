@@ -90,6 +90,10 @@ jobs:
   tv:
     needs: build
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: # na probnoj grani se isproba i stariji i noviji Android TV
+        api: ${{ fromJSON(github.ref == 'refs/heads/main' && '[31]' || '[28, 31, 34]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -103,19 +107,31 @@ jobs:
       - name: Proba na Android TV-u
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 31
+          api-level: ${{ matrix.api }}
           target: android-tv
           arch: x86
           profile: tv_1080p
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 3072
           script: ./test/tv.sh debug.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'tv-${{ matrix.api }}', path: out }
+
+  rezultat:
+    needs: tv
+    if: always() && github.ref == 'refs/heads/proba'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { pattern: 'tv-*', path: r }
+      - uses: actions/download-artifact@v4
+        with: { name: apk, path: apk }
       - name: Rezultat na granu proba-rezultat
-        if: always() && github.ref == 'refs/heads/proba'
         run: |
-          mkdir -p /tmp/r && cp -r out/* core/go.sum BashCamera.apk /tmp/r/ 2>/dev/null; rm -f /tmp/r/logcat-sve.txt
-          [ -f out/logcat-sve.txt ] && tail -4000 out/logcat-sve.txt | gzip > /tmp/r/logcat-sve.txt.gz
-          cd /tmp/r && git init -q -b r && git config user.name bot && git config user.email bot@users.noreply.github.com
+          cp apk/BashCamera.apk apk/core/go.sum r/
+          for f in r/*/logcat-sve.txt; do tail -4000 $f | gzip > $f.gz; rm $f; done
+          cd r && git init -q -b r && git config user.name bot && git config user.email bot@users.noreply.github.com
           git add -A && git commit -qm "Rezultat probe ${{ github.sha }}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" r:proba-rezultat
 

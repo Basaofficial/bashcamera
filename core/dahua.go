@@ -8,8 +8,8 @@ import (
 	"fmt"
 	"math"
 	"net"
-	"net/netip"
 	"net/url"
+	"os"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -148,7 +148,9 @@ func dahuaLogin(ctx context.Context, d Device, rtspPort int, user, pass string, 
 	switch err := web.login(ctx); {
 	case err == nil:
 		inside = true
-		count = max(count, web.describe(ctx, &base, names, off))
+		short, stop := context.WithTimeout(ctx, 12*time.Second)
+		count = max(count, web.describe(short, &base, names, off))
+		stop()
 	case errors.As(err, new(errWrong)), errors.As(err, new(errLocked)):
 		return nil, err
 	default:
@@ -174,13 +176,20 @@ func dahuaLogin(ctx context.Context, d Device, rtspPort int, user, pass string, 
 		}
 		cams = append(cams, c)
 	}
-	if inside && len(cams) <= 16 {
+	if inside {
+		short, stop := context.WithTimeout(ctx, 6*time.Second)
 		for i := range cams {
-			cams[i].PTZ = web.turns(ctx, cams[i].Ch-1)
+			if short.Err() == nil {
+				cams[i].PTZ = web.turns(short, cams[i].Ch-1)
+			}
 		}
+		stop()
 	}
 	// RTSP je put kojim ide slika, pa se provjerava i kad je web prijava prošla.
 	f, err := openFeed(&cams[0], subSmall)
+	if noSmall(err) {
+		f, err = openFeed(&cams[0], subMain)
+	}
 	if err == nil {
 		_ = f.c.Close()
 		return cams, nil
@@ -219,6 +228,9 @@ func introduce(ctx context.Context, host string) (d Device, ok bool) {
 	}
 	return d, false
 }
+
+// noSmall: kamera je tu i šifra je dobra, ali mala slika je isključena ili u čudnom formatu.
+func noSmall(err error) bool { return errors.Is(err, errCodec) || errors.Is(err, errChannel) }
 
 func unwrapURL(err error) error {
 	var u *url.Error
@@ -274,8 +286,18 @@ func (r *rpc) turns(ctx context.Context, ch int) bool {
 
 // ---------- prikaz ----------
 
+// Odbijena šifra se ponovi najviše dva puta, s razmakom: kamera koja se tek diže zna odbiti i
+// tačnu šifru, a pet promašaja zaredom zaključava nalog.
+var denyWait = []time.Duration{20 * time.Second, 5 * time.Minute}
+
+func init() {
+	if os.Getenv("BASHCAM_HURRY") != "" { // samo za testove
+		denyWait = []time.Duration{2 * time.Second, 4 * time.Second}
+	}
+}
+
 // watch drži sliku s Dahua kamere stalno živom.
-func (m *Manager) watch(ctx context.Context, done chan struct{}, cam *Cam, q string, nets []netip.Prefix) {
+func (m *Manager) watch(ctx context.Context, done chan struct{}, cam *Cam, q string) {
 	defer close(done)
 	sub := subSmall
 	if q == "hd" {
@@ -307,21 +329,26 @@ func (m *Manager) watch(ctx context.Context, done chan struct{}, cam *Cam, q str
 			sleep(ctx, time.Second)
 			continue
 		}
-		if errors.Is(err, errCodec) && sub == subSmall {
-			m.log("mala slika nije H264 ni H265, prelazim na veliku")
+		if noSmall(err) && sub == subSmall {
+			m.log("mala slika ne radi (%v), prelazim na veliku", err)
 			sub = subMain
 			continue
 		}
 		if errors.As(err, new(errWrong)) {
-			// Jedno odbijanje može biti i slučajno (kamera se tek diže), drugo zaredom nije.
-			if denied++; denied > 1 {
-				m.log("kamera je odbila šifru")
+			m.log("kamera je odbila šifru")
+			if denied == len(denyWait) {
 				m.state("error", "Kamera više ne prima ovu šifru. Dodaj je ponovo.")
 				m.out.Event("save", "serial", cam.Serial, "id", cam.ID, "set", map[string]any{"bad": true})
 				<-ctx.Done()
 				return
 			}
-			sleep(ctx, 20*time.Second)
+			if denied == 0 {
+				m.state("retry", "Kamera ne prima šifru, probaću još jednom.")
+			} else {
+				m.state("error", "Kamera više ne prima ovu šifru. Dodaj je ponovo.")
+			}
+			sleep(ctx, denyWait[denied])
+			denied++
 			continue
 		}
 		fails++
@@ -329,14 +356,17 @@ func (m *Manager) watch(ctx context.Context, done chan struct{}, cam *Cam, q str
 		m.log("greška: %v (opet za %d s)", err, int(wait.Seconds()))
 		m.state("retry", err.Error())
 		if cam.Serial != "" && errors.Is(err, errAway) && (fails == 3 || fails%10 == 0) {
-			m.relocate(ctx, cam, nets)
+			m.relocate(ctx, cam)
 		}
 		sleep(ctx, wait)
 	}
 }
 
 // relocate: ruter je kameri možda dao drugu adresu, pa je potraži po serijskom broju.
-func (m *Manager) relocate(ctx context.Context, cam *Cam, nets []netip.Prefix) {
+func (m *Manager) relocate(ctx context.Context, cam *Cam) {
+	m.mu.Lock()
+	nets := m.nets
+	m.mu.Unlock()
 	ip := follow(ctx, nets, cam.Serial)
 	if ip == "" || ip == cam.Host {
 		return
@@ -454,7 +484,7 @@ func (m *Manager) stream(ctx context.Context, cam *Cam, sub int, live func(hevc 
 		if err == nil {
 			err = errStopped
 		}
-		return 0, brief(err)
+		return 0, f.why(err)
 	case <-limit.C:
 		return 0, errNoAnswer
 	case <-first:
