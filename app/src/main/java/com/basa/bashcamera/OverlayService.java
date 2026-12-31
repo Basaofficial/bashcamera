@@ -98,7 +98,7 @@ public class OverlayService extends Service {
             view = new CamView(this, true);
             view.onRatio = this::place;
             lp = new WindowManager.LayoutParams(1, 1, type(),
-                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | (tv() ? 0 : WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE)
                             | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
                             | WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
                     PixelFormat.TRANSLUCENT);
@@ -113,6 +113,12 @@ public class OverlayService extends Service {
             }
         } else place();
         Core.get(this).want("window", true);
+    }
+
+    /** Od Androida 13 prozor koji propušta dodire sistem sam učini 20 % prozirnim. TV nema dodira, pa mu to ne treba. */
+    private boolean tv() {
+        return ((UiModeManager) getSystemService(UI_MODE_SERVICE)).getCurrentModeType() == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION
+                || getPackageManager().hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK);
     }
 
     private boolean permitted() { return Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(this); }

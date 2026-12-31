@@ -69,7 +69,7 @@ func dhParse(b []byte, from netip.Addr) (d Device, ok bool) {
 	d = Device{IP: from.String(), Model: str("DeviceType"), Serial: str("SerialNo"), Class: str("DeviceClass"),
 		HTTP: num("HttpPort"), Channels: num("VideoInputChannels") + num("RemoteVideoInputChannels"),
 		Local: num("VideoInputChannels"), Fresh: num("Init")&3 == 1}
-	if from.IsMulticast() || !from.IsValid() {
+	if !from.IsValid() || from.IsMulticast() {
 		four, _ := m.Params.Info["IPv4Address"].(map[string]any)
 		d.IP, _ = four["IPAddress"].(string)
 	}
@@ -161,7 +161,11 @@ func discover(ctx context.Context, n netip.Prefix, got func(Device)) {
 					} else if err != nil {
 						continue
 					}
-					if d, ok := dhParse(b[:k], from.Addr().Unmap()); ok {
+					ip := from.Addr().Unmap()
+					if ip == broadcast(n) { // odgovor preko mosta: vrijedi adresa koju uređaj sam navodi
+						ip = netip.Addr{}
+					}
+					if d, ok := dhParse(b[:k], ip); ok {
 						if a, err := netip.ParseAddr(d.IP); err == nil {
 							d.Other = !n.Contains(a)
 						}
@@ -275,7 +279,7 @@ func (s *Scan) add(d Device) {
 		if !same {
 			continue
 		}
-		better := d.Serial != "" && (o.Serial == "" || o.Other || !d.Other)
+		better := d.Serial != "" && (o.Serial == "" || o.Other && !d.Other || o.IP == d.IP)
 		if better && o != d {
 			s.list[i] = d
 			s.tell()

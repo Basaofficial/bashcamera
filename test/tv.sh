@@ -17,10 +17,13 @@ adb logcat -c
 
 # 1. prvi ekran sam nađe Dahua uređaj; izbor, pogrešna pa ispravna šifra, izbor kanala
 adb shell am start -W -n $P/.MainActivity --es api http://10.0.2.2:8787
-shot 1-pretraga 6
+shot 1-pretraga 7
 key DPAD_CENTER; shot 2-sifra 2
-adb shell input text 'pogresna'; key BACK; key DPAD_DOWN DPAD_DOWN DPAD_CENTER; shot 3-pogresna 4
-key DPAD_UP DPAD_UP; for i in 1 2 3 4 5 6 7 8; do adb shell input keyevent DEL; done
+if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -lt 30 ]; then # ovaj emulator je iza svog rutera: adresa se upisuje
+  adb shell input text '10.0.2.2'; key ENTER ENTER
+fi
+adb shell input text 'pogresna'; key ENTER; shot 3-pogresna 4
+for i in 1 2 3 4 5 6 7 8; do adb shell input keyevent DEL; done
 adb shell input text 'Tajna2026'; key ENTER; shot 4-kanali 5
 key DPAD_CENTER; shot 5-dozvola 3
 adb shell am force-stop $P

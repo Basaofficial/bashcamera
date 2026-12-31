@@ -344,6 +344,7 @@ public class MainActivity extends Activity implements Core.Listener {
             if (d.optBoolean("other")) at += "  ·  druga mreža";
             else if (d.optBoolean("fresh")) at += "  ·  nema šifru";
             Ui.Row r = rows.get(key);
+            if (r == null && (r = rows.remove(d.optString("ip"))) != null) rows.put(key, r); // ista kamera, sad se zna i ko je
             if (r == null) {
                 r = row(list, "", "", null);
                 rows.put(key, r);
