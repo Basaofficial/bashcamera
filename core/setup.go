@@ -252,10 +252,14 @@ func (s *Setup) dahua(ctx context.Context, host, user, pass string) ([]Cam, erro
 	if web != 0 {
 		d.HTTP = web
 	}
-	if d.Fresh {
-		return nil, errors.New("Ova kamera još nema šifru. Prvo je podesi u aplikaciji DMSS ili ConfigTool.")
+	cams, err := dahuaLogin(ctx, d, stream, user, pass, s.m.log)
+	switch {
+	case err != nil && d.Fresh:
+		err = errors.New("Kamera javlja da još nema šifru. Prvo je podesi u aplikaciji DMSS ili ConfigTool.")
+	case err != nil && d.Other:
+		err = errors.New("Kamera ima adresu " + d.IP + ", a TV je u drugoj mreži i ne može do nje. Promijeni joj adresu u aplikaciji ConfigTool.")
 	}
-	return dahuaLogin(ctx, d, stream, user, pass, s.m.log)
+	return cams, err
 }
 
 // tuyaLogin proba srednju pa istočnu Evropu i vrati kamere s naloga.

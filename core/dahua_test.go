@@ -114,6 +114,9 @@ func TestScanMerge(t *testing.T) {
 	if len(s.list) != 2 || s.list[0] != (Device{IP: "192.168.1.5", Name: "IPC-X", Serial: "A"}) {
 		t.Errorf("%+v", s.list)
 	}
+	if !s.has("192.168.1.9") || s.has("192.168.1.10") {
+		t.Error("druga adresa istog uređaja mora biti poznata")
+	}
 }
 
 func TestMessages(t *testing.T) {

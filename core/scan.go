@@ -268,12 +268,17 @@ type Scan struct {
 
 	mu   sync.Mutex
 	list []Device
+	seen map[string]bool // sve adrese koje su se javile; isti uređaj ih može imati više
 	busy bool
 }
 
 func (s *Scan) add(d Device) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if s.seen == nil {
+		s.seen = map[string]bool{}
+	}
+	s.seen[d.IP] = true
 	for i, o := range s.list {
 		same := o.Serial != "" && o.Serial == d.Serial || o.IP == d.IP && (o.Serial == "" || d.Serial == "")
 		if !same {
@@ -296,12 +301,7 @@ func (s *Scan) tell() { s.out(append([]Device{}, s.list...), s.busy) } // pod s.
 func (s *Scan) has(ip string) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	for _, d := range s.list {
-		if d.IP == ip {
-			return true
-		}
-	}
-	return false
+	return s.seen[ip]
 }
 
 func (s *Scan) find(ip string) Device {

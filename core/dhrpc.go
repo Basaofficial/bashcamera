@@ -88,10 +88,10 @@ func newRPC(host string, port int, user, pass string) *rpc {
 		http: &http.Client{
 			Jar: jar, Timeout: 6 * time.Second,
 			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
-			Transport: &http.Transport{ // certifikati kamera su samopotpisani
-				TLSClientConfig: &tls.Config{InsecureSkipVerify: true, MinVersion: tls.VersionTLS10, CipherSuites: suites},
-				DialContext:     (&net.Dialer{Timeout: 4 * time.Second}).DialContext,
-				MaxIdleConns:    2, IdleConnTimeout: 20 * time.Second,
+			Transport: &http.Transport{
+				TLSClientConfig:   &tls.Config{InsecureSkipVerify: true, MinVersion: tls.VersionTLS10, CipherSuites: suites}, // certifikati kamera su samopotpisani
+				DialContext:       (&net.Dialer{Timeout: 4 * time.Second}).DialContext,
+				DisableKeepAlives: true, // uređaji sami zatvaraju otvorene veze, pa bi sljedeći zahtjev na njoj propao
 			},
 		},
 	}
@@ -217,7 +217,6 @@ func (r *rpc) logout() {
 		_, _ = r.call(ctx, "/RPC2", "global.logout", nil, 0)
 		r.session = nil
 	}
-	r.http.CloseIdleConnections()
 }
 
 // get pročita jedan podatak; out dobije polje params iz odgovora.

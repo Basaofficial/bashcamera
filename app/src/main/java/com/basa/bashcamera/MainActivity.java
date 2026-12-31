@@ -306,9 +306,6 @@ public class MainActivity extends Activity implements Core.Listener {
         list.setClipChildren(false);
         l.setClipChildren(false);
         l.addView(list, new LinearLayout.LayoutParams(-1, -2));
-        note = para(l, "");
-        note.setTextColor(RED);
-        note.setVisibility(View.GONE);
         manual = row(l, "Upiši adresu Dahua kamere", "", () -> { target = Prefs.set("ip", "", "name", "Dahua kamera"); go(TYPE); });
         row(l, "LSC Smart Connect", "Action kamera", () -> { target = null; go(TYPE); });
         manual.requestFocus();
@@ -352,7 +349,7 @@ public class MainActivity extends Activity implements Core.Listener {
             }
             r.name.setText(d.optString("name"));
             r.value.setText(at);
-            r.setOnClickListener(v -> choose(d));
+            r.setOnClickListener(v -> { target = d; go(TYPE); });
         }
         JSONArray nets = Core.nets();
         String net = nets.length() == 0 ? "" : nets.optString(0).replaceAll("\\.\\d+/.*", ".x");
@@ -360,12 +357,6 @@ public class MainActivity extends Activity implements Core.Listener {
                 : rows.size() > 0 ? "Dahua kamere na mreži " + net + ":"
                 : core.seeking ? "Tražim Dahua kamere na mreži " + net + "…"
                 : "Na mreži " + net + " se nije javila nijedna Dahua kamera. TV i kamera moraju biti na istoj mreži.");
-    }
-
-    private void choose(JSONObject d) {
-        if (d.optBoolean("other")) error("Ova kamera ima adresu " + d.optString("ip") + ", a TV je u drugoj mreži. Promijeni joj adresu u aplikaciji ConfigTool.");
-        else if (d.optBoolean("fresh")) error("Ova kamera još nema šifru. Prvo je podesi u aplikaciji DMSS ili ConfigTool.");
-        else { target = d; go(TYPE); }
     }
 
     private JSONObject last; // zadnji QR kod
@@ -407,6 +398,9 @@ public class MainActivity extends Activity implements Core.Listener {
         boolean dahua = target != null, manual = dahua && target.optString("ip").isEmpty();
         title(l, dahua ? target.optString("name") : "LSC Smart Connect");
         if (dahua && !manual) para(l, target.optString("ip"));
+        String warn = !dahua ? "" : target.optBoolean("fresh") ? "Kamera javlja da još nema šifru. Ako prijava ne prođe, prvo je podesi u aplikaciji DMSS."
+                : target.optBoolean("other") ? "Kamera je u drugoj mreži nego TV, pa je TV možda ne može dohvatiti." : "";
+        if (!warn.isEmpty()) para(l, warn).setTextColor(Ui.WARN);
         if (manual) host = field(l, "Adresa kamere, npr. 192.168.1.108", TEXT | InputType.TYPE_TEXT_VARIATION_URI, EditorInfo.IME_ACTION_NEXT);
         user = field(l, dahua ? "Korisnik" : "E-mail iz te aplikacije", dahua ? SHOWN : TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS, EditorInfo.IME_ACTION_NEXT);
         if (dahua) user.setText("admin");

@@ -24,6 +24,7 @@ button.link{border:0;background:none;color:#4aa8ff;font:inherit;padding:14px 4px
 button:active{background:#ffffff33}
 button[disabled]{opacity:.5}
 .err{margin:16px 4px 0;color:#ff8a80;min-height:24px}
+.warn{color:#ffb340}
 form small{display:block;color:#7c7c80;font-size:13px;margin:22px 4px 0}
 [hidden]{display:none!important}
 </style>
@@ -34,13 +35,13 @@ form small{display:block;color:#7c7c80;font-size:13px;margin:22px 4px 0}
   <h1>Dodaj kameru</h1>
   <p id="seek" role="status">Tražim Dahua kamere na tvojoj mreži…</p>
   <div id="found"></div>
-  <div class="err" id="note" role="alert" hidden></div>
   <button class="link" id="byip">Upiši adresu Dahua kamere</button>
   <button class="link" id="lsc">Kamera iz aplikacije LSC Smart Connect</button>
  </section>
  <form id="f" hidden>
   <h1 id="ft"></h1>
   <p id="fp"></p>
+  <p id="w" class="warn"></p>
   <div id="hb"><label for="h">Adresa kamere</label>
   <input id="h" inputmode="url" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="192.168.1.108"></div>
   <label for="u" id="ul"></label>
@@ -79,16 +80,9 @@ function list(r){
   $("found").replaceChildren(...r.cams.map(d=>cam(d.name,d.ip+(d.ch>1?" · "+d.ch+" kanala":"")+(d.other?" · druga mreža":"")+(d.fresh?" · nema šifru":""),()=>open_(d))));
   $("seek").textContent=n?"Dahua kamere na tvojoj mreži:":r.busy?"Tražim Dahua kamere na tvojoj mreži…":"Nijedna Dahua kamera se nije javila. Provjeri da je na istoj mreži kao TV, ili upiši njenu adresu.";
 }
-function open_(d){
- $("note").hidden=true;
- if(d.fresh||d.other){
-  $("note").textContent=d.fresh?"Ova kamera još nema šifru. Prvo je podesi u aplikaciji DMSS ili ConfigTool.":"Ova kamera ima adresu "+d.ip+", a TV je u drugoj mreži. Promijeni joj adresu u aplikaciji ConfigTool.";
-  $("note").hidden=false;return;
- }
- login("dahua",d.name,d.ip);
-}
-function login(k,title,ip){
- kind=k;host=ip;const d=k==="dahua";
+function open_(d){login("dahua",d.name,d.ip,d.fresh?"Kamera javlja da još nema šifru. Ako prijava ne prođe, prvo je podesi u aplikaciji DMSS.":d.other?"Kamera je u drugoj mreži nego TV, pa je TV možda ne može dohvatiti.":"")}
+function login(k,title,ip,warn){
+ $("w").textContent=warn||"";$("w").hidden=!warn;kind=k;host=ip;const d=k==="dahua";
  $("ft").textContent=title;$("fp").textContent=d?(ip||"Adresu vidiš u ruteru ili u aplikaciji DMSS."):"Prijavi se istim nalogom kao u toj aplikaciji.";
  $("hb").hidden=!d||!!ip;$("ul").textContent=d?"Korisnik":"E-mail";
  $("u").value=d?"admin":"";$("u").type=d?"text":"email";$("p").value="";$("msg").textContent="";
