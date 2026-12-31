@@ -1,0 +1,45 @@
+12-31 00:23:28.393  2851  2851 I BashCamera: nađeno: NVR Snimac na 10.0.2.2
+12-31 00:23:28.403  2851  2851 I BashCamera: nađeno: NVR SD49225XA-HNR na 10.0.2.2
+12-31 00:23:57.123  3898  3898 I BashCamera: NVR4104-4KS2 10.0.2.2, kanal 1
+12-31 00:23:57.246  3898  3898 I BashCamera: slika za 0.3 s, 704x576, h265=false
+12-31 00:23:57.312  3898  3898 I BashCamera: dekoder OMX.google.h264.decoder
+12-31 00:24:14.491  3898  3898 I BashCamera: NVR4104-4KS2 10.0.2.2, kanal 2
+12-31 00:24:14.546  3898  3898 I BashCamera: slika za 0.1 s, 704x576, h265=false
+12-31 00:24:21.097  3898  3898 I BashCamera: NVR4104-4KS2 10.0.2.2, kanal 2
+12-31 00:24:21.179  3898  3898 I BashCamera: slika za 0.1 s, 1280x720, h265=false
+12-31 00:24:21.277  3898  3898 I BashCamera: dekoder OMX.google.h264.decoder
+12-31 00:24:28.367  3898  3898 I BashCamera: NVR4104-4KS2 10.0.2.2, kanal 4
+12-31 00:24:28.935  3898  3898 I BashCamera: slika za 0.6 s, 1280x720, h265=false
+12-31 00:24:30.879  3898  3898 I BashCamera: NVR4104-4KS2 10.0.2.2, kanal 4
+12-31 00:24:30.939  3898  3898 I BashCamera: dekoder OMX.google.h264.decoder
+12-31 00:24:30.950  3898  3898 I BashCamera: slika za 0.1 s, 704x576, h265=false
+12-31 00:24:30.989  3898  3898 I BashCamera: dekoder OMX.google.h264.decoder
+12-31 00:24:38.982  3898  3898 I BashCamera: slika stala nakon 8 s: isteklo vrijeme
+12-31 00:24:40.598  3898  3898 I BashCamera: slika za 0.6 s, 704x576, h265=false
+12-31 00:25:30.018  3898  3898 I BashCamera: NVR4104-4KS2 10.0.2.2, kanal 4
+12-31 00:25:30.029  3898  3898 I BashCamera: dekoder OMX.google.h264.decoder
+12-31 00:25:30.613  3898  3898 I BashCamera: slika za 0.7 s, 704x576, h265=false
+12-31 00:25:38.688  3898  3898 I BashCamera: slika stala nakon 8 s: EOF
+12-31 00:25:40.263  3898  3898 I BashCamera: slika za 0.6 s, 704x576, h265=false
+12-31 00:26:07.588  3898  3898 I BashCamera: NVR4104-4KS2 10.0.2.2, kanal 1
+12-31 00:26:08.147  3898  3898 I BashCamera: slika za 0.6 s, 704x576, h265=false
+12-31 00:26:13.405  6603  6603 I BashCamera: prijavljen na server
+12-31 00:26:13.423  6603  6603 I BashCamera: kamera: baterija=true okretanje=true stream=4 h265=false
+12-31 00:26:13.424  6603  6603 I BashCamera: nudi 2304x1296 (stream 2, kodek 2)
+12-31 00:26:13.424  6603  6603 I BashCamera: nudi 640x360 (stream 4, kodek 2)
+12-31 00:26:18.124  6603  6603 I BashCamera: slika za 4.7 s, 640x360, host 10.1.0.159, faza 0
+12-31 00:26:18.154  6603  6603 I BashCamera: dekoder OMX.google.h264.decoder
+12-31 00:26:29.606  6603  6603 I BashCamera: nađeno: NVR Snimac na 10.0.2.2
+12-31 00:26:29.614  6603  6603 I BashCamera: nađeno: NVR SD49225XA-HNR na 10.0.2.2
+12-31 00:26:40.384  6894  6894 I BashCamera: prijavljen na server
+12-31 00:26:40.384  6894  6894 I BashCamera: kamera: baterija=true okretanje=true stream=4 h265=false
+12-31 00:26:40.384  6894  6894 I BashCamera: nudi 2304x1296 (stream 2, kodek 2)
+12-31 00:26:40.385  6894  6894 I BashCamera: nudi 640x360 (stream 4, kodek 2)
+12-31 00:26:42.142  6894  6894 I BashCamera: slika za 1.9 s, 640x360, host 10.1.0.159, faza 0
+12-31 00:26:42.159  6894  6894 I BashCamera: dekoder OMX.google.h264.decoder
+12-31 00:26:56.056  7199  7199 I BashCamera: prijavljen na server
+12-31 00:26:56.056  7199  7199 I BashCamera: kamera: baterija=true okretanje=true stream=4 h265=false
+12-31 00:26:56.056  7199  7199 I BashCamera: nudi 2304x1296 (stream 2, kodek 2)
+12-31 00:26:56.056  7199  7199 I BashCamera: nudi 640x360 (stream 4, kodek 2)
+12-31 00:26:58.124  7199  7199 I BashCamera: slika za 2.1 s, 640x360, host 10.1.0.159, faza 0
+12-31 00:26:58.140  7199  7199 I BashCamera: dekoder OMX.google.h264.decoder

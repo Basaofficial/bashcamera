@@ -1,0 +1,34 @@
+00:23:13 lažna Dahua NVR4104-4KS2, RTSP :554, web :8880, kanala 4
+00:23:32 dahua: web, POGREŠNA ŠIFRA (1)
+00:23:38 dahua: web, prijavljen
+00:23:38 dahua: RTSP, prijavljen
+00:23:49 dahua: RTSP, prijavljen
+00:23:49 dahua: šaljem sliku na 127.0.0.1:45944 (h265=false)
+00:23:49 dahua: RTSP, prijavljen
+00:24:10 dahua: prikaz zatvoren
+00:24:10 dahua: RTSP, prijavljen
+00:24:10 dahua: šaljem sliku na 127.0.0.1:36554 (h265=false)
+00:24:10 dahua: RTSP, prijavljen
+00:24:17 dahua: prikaz zatvoren
+00:24:17 dahua: RTSP, prijavljen
+00:24:17 dahua: šaljem sliku na 127.0.0.1:36578 (h265=false)
+00:24:17 dahua: web, prijavljen
+00:24:22 dahua: ptz.start Left kanal 1
+00:24:23 dahua: ptz.stop Left kanal 1
+00:24:24 dahua: prikaz zatvoren
+00:24:24 dahua: RTSP, prijavljen
+00:24:24 dahua: šaljem sliku na 127.0.0.1:34710 (h265=false)
+00:24:26 dahua: prikaz zatvoren
+00:24:26 dahua: RTSP, prijavljen
+00:24:26 dahua: šaljem sliku na 127.0.0.1:34724 (h265=false)
+00:25:10 dahua: prikaz zatvoren
+00:25:25 dahua: RTSP, prijavljen
+00:25:25 dahua: šaljem sliku na 127.0.0.1:46200 (h265=false)
+00:25:34 dahua: prikaz zatvoren
+00:25:34 dahua: test drop 
+00:25:35 dahua: RTSP, prijavljen
+00:25:35 dahua: šaljem sliku na 127.0.0.1:41332 (h265=false)
+00:26:02 dahua: prikaz zatvoren
+00:26:02 dahua: RTSP, prijavljen
+00:26:02 dahua: šaljem sliku na 127.0.0.1:40148 (h265=false)
+00:26:04 dahua: prikaz zatvoren

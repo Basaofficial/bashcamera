@@ -1,0 +1,42 @@
+Applications Memory Usage (in Kilobytes):
+Uptime: 180274 Realtime: 180274
+
+** MEMINFO in pid 3675 [com.basa.bashcamera] **
+                   Pss  Private  Private     Swap      Rss     Heap     Heap     Heap
+                 Total    Dirty    Clean    Dirty    Total     Size    Alloc     Free
+                ------   ------   ------   ------   ------   ------   ------   ------
+  Native Heap    13867    13820        0        0    16440    28612    16529     2494
+  Dalvik Heap     3320     3164        0        0    11172     5210     2621     2589
+ Dalvik Other      584      552        0        0     1096                           
+        Stack      908      908        0        0      912                           
+       Ashmem      117        0        0        0      784                           
+    Other dev       39        0       32        0      360                           
+     .so mmap     3631      276      208        0    42164                           
+    .jar mmap     2728        0      144        0    37100                           
+    .apk mmap      109        0       12        0     1548                           
+    .ttf mmap      533        0      348        0      944                           
+    .dex mmap       11        0        0        0      728                           
+    .oat mmap       33        0        0        0     1632                           
+    .art mmap     4901     4572        0        0    20224                           
+   Other mmap       39        8        0        0     1196                           
+      Unknown      459      456        0        0      824                           
+        TOTAL    31279    23756      744        0   137124    33822    19150     5083
+ 
+ App Summary
+                       Pss(KB)                        Rss(KB)
+                        ------                         ------
+           Java Heap:     7736                          31396
+         Native Heap:    13820                          16440
+                Code:      992                          84184
+               Stack:      908                            912
+            Graphics:        0                              0
+       Private Other:     1044
+              System:     6779
+             Unknown:                                    4192
+ 
+           TOTAL PSS:    31279            TOTAL RSS:   137124      TOTAL SWAP (KB):        0
+ 
+ Objects
+               Views:       39         ViewRootImpl:        2
+ 3675 132028 com.basa.bashcamera
+ 3758  16612 libbashcam.so

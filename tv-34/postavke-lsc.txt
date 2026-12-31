@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="cur">bf0000testcam</string>
+    <int name="corner" value="1" />
+    <string name="cams">[{&quot;id&quot;:&quot;bf0000testcam&quot;,&quot;kind&quot;:&quot;tuya&quot;,&quot;name&quot;:&quot;Outdoor Battery Solar PTZ Camera&quot;,&quot;region&quot;:&quot;eu-central&quot;,&quot;user&quot;:&quot;test@primjer.ba&quot;,&quot;pass&quot;:&quot;a9b216b23338c578ef147c8a0b715914&quot;,&quot;stage&quot;:0,&quot;known&quot;:true}]</string>
+    <string name="api">http://10.0.2.2:8787</string>
+</map>

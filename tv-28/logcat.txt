@@ -1,0 +1,274 @@
+12-31 00:23:25.386  3686  3686 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 00:23:25.435  3686  3686 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 00:23:25.486  3686  3686 D AndroidRuntime: Shutting down VM
+12-31 00:23:28.424  3756  3756 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 00:23:28.505  3756  3756 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 00:23:29.529  3778  3805 E AndroidRuntime: FATAL EXCEPTION: AsyncDvrDbTask-0
+12-31 00:23:29.529  3778  3805 E AndroidRuntime: Process: com.android.tv, PID: 3778
+12-31 00:23:29.529  3778  3805 E AndroidRuntime: java.lang.RuntimeException: An error occurred while executing doInBackground()
+12-31 00:23:29.529  3778  3805 E AndroidRuntime: 	at android.os.AsyncTask$3.done(AsyncTask.java:354)
+12-31 00:23:29.529  3778  3805 E AndroidRuntime: 	at java.util.concurrent.FutureTask.finishCompletion(FutureTask.java:383)
+12-31 00:23:29.529  3778  3805 E AndroidRuntime: 	at java.util.concurrent.FutureTask.setException(FutureTask.java:252)
+12-31 00:23:29.529  3778  3805 E AndroidRuntime: 	at java.util.concurrent.FutureTask.run(FutureTask.java:271)
+12-31 00:23:29.529  3778  3805 E AndroidRuntime: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
+12-31 00:23:29.529  3778  3805 E AndroidRuntime: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
+12-31 00:23:29.529  3778  3805 E AndroidRuntime: 	at java.lang.Thread.run(Thread.java:764)
+12-31 00:23:29.529  3778  3805 E AndroidRuntime: Caused by: android.database.sqlite.SQLiteException: no such column: failed_reason (code 1 SQLITE_ERROR): , while compiling: SELECT _id, priority, type, input_id, channel_id, program_id, program_title, start_time_utc_millis, end_time_utc_millis, season_number, episode_number, episode_title, program_description, program_long_description, program_poster_art_uri, program_thumbnail_uri, state, failed_reason, series_recording_id FROM schedules
+12-31 00:23:29.529  3778  3805 E AndroidRuntime: 	at android.database.sqlite.SQLiteConnection.nativePrepareStatement(Native Method)
+12-31 00:23:29.529  3778  3805 E AndroidRuntime: 	at android.database.sqlite.SQLiteConnection.acquirePreparedStatement(SQLiteConnection.java:903)
+12-31 00:23:29.529  3778  3805 E AndroidRuntime: 	at android.database.sqlite.SQLiteConnection.prepare(SQLiteConnection.java:514)
+12-31 00:23:29.529  3778  3805 E AndroidRuntime: 	at android.database.sqlite.SQLiteSession.prepare(SQLiteSession.java:588)
+12-31 00:23:29.529  3778  3805 E AndroidRuntime: 	at android.database.sqlite.SQLiteProgram.<init>(SQLiteProgram.java:58)
+12-31 00:23:29.529  3778  3805 E AndroidRuntime: 	at android.database.sqlite.SQLiteQuery.<init>(SQLiteQuery.java:37)
+12-31 00:23:29.529  3778  3805 E AndroidRuntime: 	at android.database.sqlite.SQLiteDirectCursorDriver.query(SQLiteDirectCursorDriver.java:46)
+12-31 00:23:29.529  3778  3805 E AndroidRuntime: 	at android.database.sqlite.SQLiteDatabase.rawQueryWithFactory(SQLiteDatabase.java:1408)
+12-31 00:23:29.529  3778  3805 E AndroidRuntime: 	at android.database.sqlite.SQLiteQueryBuilder.query(SQLiteQueryBuilder.java:399)
+12-31 00:23:29.529  3778  3805 E AndroidRuntime: 	at android.database.sqlite.SQLiteQueryBuilder.query(SQLiteQueryBuilder.java:294)
+12-31 00:23:29.529  3778  3805 E AndroidRuntime: 	at com.android.tv.dvr.provider.DvrDatabaseHelper.query(DvrDatabaseHelper.java:276)
+12-31 00:23:29.529  3778  3805 E AndroidRuntime: 	at com.android.tv.dvr.provider.AsyncDvrDbTask$AsyncDvrQueryScheduleTask.doInDvrBackground(AsyncDvrDbTask.java:128)
+12-31 00:23:29.529  3778  3805 E AndroidRuntime: 	at com.android.tv.dvr.provider.AsyncDvrDbTask$AsyncDvrQueryScheduleTask.doInDvrBackground(AsyncDvrDbTask.java:115)
+12-31 00:23:29.529  3778  3805 E AndroidRuntime: 	at com.android.tv.dvr.provider.AsyncDvrDbTask.doInBackground(AsyncDvrDbTask.java:65)
+12-31 00:23:29.529  3778  3805 E AndroidRuntime: 	at android.os.AsyncTask$2.call(AsyncTask.java:333)
+12-31 00:23:29.529  3778  3805 E AndroidRuntime: 	at java.util.concurrent.FutureTask.run(FutureTask.java:266)
+12-31 00:23:29.529  3778  3805 E AndroidRuntime: 	... 3 more
+12-31 00:23:29.885  3756  3756 D AndroidRuntime: Shutting down VM
+12-31 00:23:30.261  3853  3853 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 00:23:30.301  3853  3853 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 00:23:30.307  3853  3853 D AndroidRuntime: Shutting down VM
+12-31 00:23:30.898  3873  3873 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 00:23:30.961  3873  3873 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 00:23:30.965  3873  3873 D AndroidRuntime: Shutting down VM
+12-31 00:23:31.500  3883  3883 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 00:23:31.552  3883  3883 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 00:23:31.660  3883  3883 D AndroidRuntime: Shutting down VM
+12-31 00:23:31.828  3895  3895 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 00:23:31.874  3895  3895 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 00:23:31.886  3895  3895 D AndroidRuntime: Shutting down VM
+12-31 00:23:31.891  3895  3904 I AndroidRuntime: NOTE: attach of thread 'Binder:3895_2' failed
+12-31 00:23:36.698  3935  3935 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 00:23:36.754  3935  3935 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 00:23:36.758  3935  3935 D AndroidRuntime: Shutting down VM
+12-31 00:23:36.884  3945  3945 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 00:23:36.918  3945  3945 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 00:23:36.924  3945  3945 D AndroidRuntime: Shutting down VM
+12-31 00:23:37.029  3959  3959 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 00:23:37.069  3959  3959 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 00:23:37.074  3959  3959 D AndroidRuntime: Shutting down VM
+12-31 00:23:37.165  3970  3970 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 00:23:37.201  3970  3970 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 00:23:37.206  3970  3970 D AndroidRuntime: Shutting down VM
+12-31 00:23:37.307  3980  3980 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 00:23:37.344  3980  3980 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 00:23:37.350  3980  3980 D AndroidRuntime: Shutting down VM
+12-31 00:23:37.444  3990  3990 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 00:23:37.479  3990  3990 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 00:23:37.484  3990  3990 D AndroidRuntime: Shutting down VM
+12-31 00:23:37.573  4000  4000 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 00:23:37.610  4000  4000 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 00:23:37.616  4000  4000 D AndroidRuntime: Shutting down VM
+12-31 00:23:37.706  4010  4010 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 00:23:37.741  4010  4010 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 00:23:37.745  4010  4010 D AndroidRuntime: Shutting down VM
+12-31 00:23:37.846  4020  4020 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 00:23:37.882  4020  4020 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 00:23:38.205  4020  4020 D AndroidRuntime: Shutting down VM
+12-31 00:23:38.348  4030  4030 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 00:23:38.384  4030  4030 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 00:23:38.389  4030  4030 D AndroidRuntime: Shutting down VM
+12-31 00:23:44.026  4045  4045 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 00:23:44.061  4045  4045 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 00:23:44.071  4045  4045 D AndroidRuntime: Shutting down VM
+12-31 00:23:49.608  4077  4077 I BashCamera: NVR4104-4KS2 10.0.2.2, kanal 1
+12-31 00:23:49.621  4077  4077 I BashCamera: slika za 0.1 s, 704x576, h265=false
+12-31 00:23:49.750  4077  4077 I BashCamera: dekoder OMX.google.h264.decoder
+12-31 00:23:55.916  4216  4216 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 00:23:55.958  4216  4216 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 00:23:55.977  4216  4216 D AndroidRuntime: Shutting down VM
+12-31 00:23:56.493  4235  4235 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 00:23:56.553  4235  4235 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 00:23:56.562  4235  4235 D AndroidRuntime: Shutting down VM
+12-31 00:23:57.058  4255  4255 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 00:23:57.110  4255  4255 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 00:23:57.116  4255  4255 D AndroidRuntime: Shutting down VM
+12-31 00:23:57.615  4273  4273 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 00:23:57.661  4273  4273 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 00:23:57.666  4273  4273 D AndroidRuntime: Shutting down VM
+12-31 00:23:58.153  4293  4293 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 00:23:58.219  4293  4293 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 00:23:58.228  4293  4293 D AndroidRuntime: Shutting down VM
+12-31 00:23:58.784  4313  4313 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 00:23:58.842  4313  4313 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 00:23:58.848  4313  4313 D AndroidRuntime: Shutting down VM
+12-31 00:23:59.353  4331  4331 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 00:23:59.426  4331  4331 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 00:23:59.432  4331  4331 D AndroidRuntime: Shutting down VM
+12-31 00:24:02.138  4387  4387 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 00:24:02.176  4387  4387 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 00:24:02.180  4387  4387 D AndroidRuntime: Shutting down VM
+12-31 00:24:02.683  4405  4405 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 00:24:02.722  4405  4405 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 00:24:02.727  4405  4405 D AndroidRuntime: Shutting down VM
+12-31 00:24:03.221  4423  4423 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 00:24:03.268  4423  4423 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 00:24:03.368  4423  4423 D AndroidRuntime: Shutting down VM
+12-31 00:24:03.927  4445  4445 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 00:24:03.973  4445  4445 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 00:24:03.982  4445  4445 D AndroidRuntime: Shutting down VM
+12-31 00:24:04.488  4463  4463 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 00:24:04.534  4463  4463 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 00:24:04.538  4463  4463 D AndroidRuntime: Shutting down VM
+12-31 00:24:05.021  4482  4482 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 00:24:05.081  4482  4482 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 00:24:05.085  4482  4482 D AndroidRuntime: Shutting down VM
+12-31 00:24:05.589  4502  4502 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 00:24:05.631  4502  4502 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 00:24:05.644  4502  4502 D AndroidRuntime: Shutting down VM
+12-31 00:24:06.153  4521  4521 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 00:24:06.193  4521  4521 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 00:24:06.215  4521  4521 D AndroidRuntime: Shutting down VM
+12-31 00:24:08.930  4578  4578 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 00:24:08.971  4578  4578 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 00:24:08.994  4578  4578 D AndroidRuntime: Shutting down VM
+12-31 00:24:09.496  4596  4596 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 00:24:09.531  4596  4596 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 00:24:09.559  4596  4596 D AndroidRuntime: Shutting down VM
+12-31 00:24:09.571  4077  4077 I BashCamera: NVR4104-4KS2 10.0.2.2, kanal 2
+12-31 00:24:09.582  4596  4606 I AndroidRuntime: NOTE: attach of thread 'Binder:4596_1' failed
+12-31 00:24:09.657  4077  4077 I BashCamera: slika za 0.1 s, 704x576, h265=false
+12-31 00:24:13.098  4676  4676 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 00:24:13.132  4676  4676 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 00:24:13.136  4676  4676 D AndroidRuntime: Shutting down VM
+12-31 00:24:13.645  4694  4694 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 00:24:13.681  4694  4694 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 00:24:13.690  4694  4694 D AndroidRuntime: Shutting down VM
+12-31 00:24:14.181  4713  4713 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 00:24:14.224  4713  4713 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 00:24:14.251  4713  4713 D AndroidRuntime: Shutting down VM
+12-31 00:24:14.752  4731  4731 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 00:24:14.822  4731  4731 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 00:24:14.828  4731  4731 D AndroidRuntime: Shutting down VM
+12-31 00:24:15.347  4750  4750 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 00:24:15.413  4750  4750 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 00:24:15.417  4750  4750 D AndroidRuntime: Shutting down VM
+12-31 00:24:15.958  4772  4772 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 00:24:16.040  4772  4772 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 00:24:16.054  4772  4772 D AndroidRuntime: Shutting down VM
+12-31 00:24:16.580  4792  4792 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 00:24:16.621  4792  4792 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 00:24:16.628  4792  4792 D AndroidRuntime: Shutting down VM
+12-31 00:24:16.731  4077  4077 I BashCamera: NVR4104-4KS2 10.0.2.2, kanal 2
+12-31 00:24:16.852  4077  4077 I BashCamera: dekoder OMX.google.h264.decoder
+12-31 00:24:16.865  4077  4077 I BashCamera: slika za 0.1 s, 1280x720, h265=false
+12-31 00:24:16.866  4077  4077 I BashCamera: dekoder OMX.google.h264.decoder
+12-31 00:24:22.411  4905  4905 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 00:24:22.473  4905  4905 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 00:24:22.482  4905  4905 D AndroidRuntime: Shutting down VM
+12-31 00:24:23.591  4933  4933 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 00:24:23.648  4933  4933 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 00:24:23.663  4933  4933 D AndroidRuntime: Shutting down VM
+12-31 00:24:23.670  4077  4077 I BashCamera: NVR4104-4KS2 10.0.2.2, kanal 4
+12-31 00:24:23.740  4077  4077 I BashCamera: slika za 0.1 s, 1280x720, h265=false
+12-31 00:24:25.469  4974  4974 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 00:24:25.558  4974  4974 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 00:24:25.563  4974  4974 D AndroidRuntime: Shutting down VM
+12-31 00:24:26.209  4077  4077 I BashCamera: NVR4104-4KS2 10.0.2.2, kanal 4
+12-31 00:24:26.279  4077  4077 I BashCamera: dekoder OMX.google.h264.decoder
+12-31 00:24:26.293  4077  4077 I BashCamera: slika za 0.1 s, 704x576, h265=false
+12-31 00:24:26.295  4077  4077 I BashCamera: dekoder OMX.google.h264.decoder
+12-31 00:24:33.355  5169  5169 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 00:24:33.397  5169  5169 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 00:24:33.403  5169  5169 D AndroidRuntime: Shutting down VM
+12-31 00:25:09.465  5744  5744 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 00:25:09.515  5744  5744 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 00:25:09.518  5744  5744 D AndroidRuntime: Shutting down VM
+12-31 00:25:25.061  5784  5784 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 00:25:25.097  5784  5784 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 00:25:25.106  5784  5784 D AndroidRuntime: Shutting down VM
+12-31 00:25:25.231  4077  4077 I BashCamera: NVR4104-4KS2 10.0.2.2, kanal 4
+12-31 00:25:25.335  4077  4077 I BashCamera: dekoder OMX.google.h264.decoder
+12-31 00:25:25.348  4077  4077 I BashCamera: slika za 0.1 s, 704x576, h265=false
+12-31 00:25:33.754  4077  4077 I BashCamera: slika stala nakon 8 s: EOF
+12-31 00:25:34.828  4077  4077 I BashCamera: slika za 0.1 s, 704x576, h265=false
+12-31 00:25:41.062  6036  6036 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 00:25:41.102  6036  6036 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 00:25:41.107  6036  6036 D AndroidRuntime: Shutting down VM
+12-31 00:25:41.618  6054  6054 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 00:25:41.691  6054  6054 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 00:25:41.696  6054  6054 D AndroidRuntime: Shutting down VM
+12-31 00:25:42.189  6073  6073 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 00:25:42.230  6073  6073 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 00:25:42.236  6073  6073 D AndroidRuntime: Shutting down VM
+12-31 00:25:42.738  6091  6091 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 00:25:42.789  6091  6091 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 00:25:42.794  6091  6091 D AndroidRuntime: Shutting down VM
+12-31 00:25:43.279  6109  6109 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 00:25:43.336  6109  6109 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 00:25:43.343  6109  6109 D AndroidRuntime: Shutting down VM
+12-31 00:25:43.835  6126  6126 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 00:25:43.898  6126  6126 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 00:25:43.902  6126  6126 D AndroidRuntime: Shutting down VM
+12-31 00:25:44.395  6145  6145 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 00:25:44.433  6145  6145 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 00:25:44.437  6145  6145 D AndroidRuntime: Shutting down VM
+12-31 00:25:44.939  6163  6163 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 00:25:44.991  6163  6163 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 00:25:44.999  6163  6163 D AndroidRuntime: Shutting down VM
+12-31 00:25:56.708  6354  6354 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 00:25:56.753  6354  6354 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 00:25:56.778  6354  6354 D AndroidRuntime: Shutting down VM
+12-31 00:25:59.293  6402  6402 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 00:25:59.332  6402  6402 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 00:25:59.336  6402  6402 D AndroidRuntime: Shutting down VM
+12-31 00:25:59.824  6420  6420 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 00:25:59.882  6420  6420 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 00:25:59.896  6420  6420 D AndroidRuntime: Shutting down VM
+12-31 00:26:02.392  6468  6468 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 00:26:02.432  6468  6468 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 00:26:02.467  6468  6468 D AndroidRuntime: Shutting down VM
+12-31 00:26:02.475  4077  4077 I BashCamera: NVR4104-4KS2 10.0.2.2, kanal 4
+12-31 00:26:02.564  4077  4077 I BashCamera: slika za 0.1 s, 704x576, h265=false
+12-31 00:26:03.793  6502  6502 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 00:26:03.845  6502  6502 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 00:26:03.848  6502  6502 D AndroidRuntime: Shutting down VM
+12-31 00:26:08.294  6534  6534 I BashCamera: prijavljen na server
+12-31 00:26:08.294  6534  6534 I BashCamera: kamera: baterija=true okretanje=true stream=4 h265=false
+12-31 00:26:08.295  6534  6534 I BashCamera: nudi 2304x1296 (stream 2, kodek 2)
+12-31 00:26:08.295  6534  6534 I BashCamera: nudi 640x360 (stream 4, kodek 2)
+12-31 00:26:12.801  6534  6534 I BashCamera: slika za 4.6 s, 640x360, host 10.1.0.32, faza 0
+12-31 00:26:12.857  6534  6534 I BashCamera: dekoder OMX.google.h264.decoder
+12-31 00:26:24.586  6754  6754 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 00:26:24.641  6754  6754 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 00:26:24.658  6754  6754 D AndroidRuntime: Shutting down VM
+12-31 00:26:25.218  6775  6775 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 00:26:25.255  6775  6775 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 00:26:25.267  6775  6775 D AndroidRuntime: Shutting down VM
+12-31 00:26:25.773  6793  6793 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 00:26:25.823  6793  6793 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 00:26:25.831  6793  6793 D AndroidRuntime: Shutting down VM
+12-31 00:26:26.316  6811  6811 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 00:26:26.363  6811  6811 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 00:26:26.441  6811  6811 D AndroidRuntime: Shutting down VM
+12-31 00:26:31.964  6824  6824 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 00:26:32.005  6824  6824 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 00:26:32.020  6824  6824 D AndroidRuntime: Shutting down VM
+12-31 00:26:32.525  6834  6834 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 00:26:32.563  6834  6834 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 00:26:32.567  6834  6834 D AndroidRuntime: Shutting down VM
+12-31 00:26:33.049  6844  6844 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 00:26:33.088  6844  6844 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 00:26:33.093  6844  6844 D AndroidRuntime: Shutting down VM
+12-31 00:26:33.573  6854  6854 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 00:26:33.609  6854  6854 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 00:26:33.630  6854  6854 D AndroidRuntime: Shutting down VM
+12-31 00:26:36.882  6881  6881 I BashCamera: prijavljen na server
+12-31 00:26:36.882  6881  6881 I BashCamera: kamera: baterija=true okretanje=true stream=4 h265=false
+12-31 00:26:36.882  6881  6881 I BashCamera: nudi 2304x1296 (stream 2, kodek 2)
+12-31 00:26:36.882  6881  6881 I BashCamera: nudi 640x360 (stream 4, kodek 2)
+12-31 00:26:42.801  6881  6881 I BashCamera: slika za 6.1 s, 640x360, host 10.1.0.32, faza 0
+12-31 00:26:42.890  6881  6881 I BashCamera: dekoder OMX.google.h264.decoder
+12-31 00:26:52.058  7063  7063 I BashCamera: prijavljen na server
+12-31 00:26:52.058  7063  7063 I BashCamera: kamera: baterija=true okretanje=true stream=4 h265=false
+12-31 00:26:52.058  7063  7063 I BashCamera: nudi 2304x1296 (stream 2, kodek 2)
+12-31 00:26:52.058  7063  7063 I BashCamera: nudi 640x360 (stream 4, kodek 2)
+12-31 00:26:54.802  7063  7063 I BashCamera: slika za 2.8 s, 640x360, host 10.1.0.32, faza 0
+12-31 00:26:54.894  7063  7063 I BashCamera: dekoder OMX.google.h264.decoder

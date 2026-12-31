@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="cur">9F0E2B1PAK00042#1</string>
+    <int name="size" value="1" />
+    <int name="clear" value="0" />
+    <string name="cams">[{&quot;id&quot;:&quot;9F0E2B1PAK00042#1&quot;,&quot;kind&quot;:&quot;dahua&quot;,&quot;name&quot;:&quot;Ulaz&quot;,&quot;user&quot;:&quot;admin&quot;,&quot;pass&quot;:&quot;Tajna2026&quot;,&quot;host&quot;:&quot;10.0.2.2&quot;,&quot;rtsp&quot;:554,&quot;http&quot;:8880,&quot;ch&quot;:1,&quot;serial&quot;:&quot;9F0E2B1PAK00042&quot;,&quot;model&quot;:&quot;NVR4104-4KS2&quot;,&quot;ptz&quot;:true,&quot;ratio&quot;:1.778},{&quot;id&quot;:&quot;9F0E2B1PAK00042#2&quot;,&quot;kind&quot;:&quot;dahua&quot;,&quot;name&quot;:&quot;Garaža&quot;,&quot;user&quot;:&quot;admin&quot;,&quot;pass&quot;:&quot;Tajna2026&quot;,&quot;host&quot;:&quot;10.0.2.2&quot;,&quot;rtsp&quot;:554,&quot;http&quot;:8880,&quot;ch&quot;:2,&quot;serial&quot;:&quot;9F0E2B1PAK00042&quot;,&quot;model&quot;:&quot;NVR4104-4KS2&quot;,&quot;ptz&quot;:true,&quot;ratio&quot;:1.778}]</string>
+    <string name="api">http://10.0.2.2:8787</string>
+    <boolean name="on" value="true" />
+</map>

@@ -1,0 +1,28 @@
+  Window #1 Window{8f0ef4d u0 Bash Camera}:
+    mDisplayId=0 stackId=0 mSession=Session{54a3131 4077:u0a10051} mClient=android.os.BinderProxy@c304277
+    mOwnerUid=10051 mShowToOwnerOnly=true package=com.basa.bashcamera appop=SYSTEM_ALERT_WINDOW
+    mAttrs={(42,38)(518x291) gr=BOTTOM RIGHT CENTER sim={adjust=pan} ty=APPLICATION_OVERLAY fmt=TRANSLUCENT
+      fl=NOT_FOCUSABLE LAYOUT_IN_SCREEN LAYOUT_NO_LIMITS HARDWARE_ACCELERATED}
+    Requested w=518 h=291 mLayoutSeq=216
+    mBaseLayer=121000 mSubLayer=0 mAnimLayer=0+=0 mLastLayer=0
+    mToken=WindowToken{3d6bee4 android.os.BinderProxy@c304277}
+    mViewVisibility=0x0 mHaveFrame=true mObscured=false
+    mSeq=0 mSystemUiVisibility=0x0
+    mGivenContentInsets=[0,0][0,0] mGivenVisibleInsets=[0,0][0,0]
+    mFullConfiguration={1.0 ?mcc?mnc [en_US] ldltr sw540dp w960dp h540dp 320dpi lrg long land television finger -keyb/v/h dpad/v winConfig={ mBounds=Rect(0, 0 - 1920, 1080) mAppBounds=Rect(0, 0 - 1920, 1080) mWindowingMode=fullscreen mActivityType=undefined} s.5}
+    mLastReportedConfiguration={1.0 ?mcc?mnc [en_US] ldltr sw540dp w960dp h540dp 320dpi lrg long land television finger -keyb/v/h dpad/v winConfig={ mBounds=Rect(0, 0 - 1920, 1080) mAppBounds=Rect(0, 0 - 1920, 1080) mWindowingMode=fullscreen mActivityType=undefined} s.5}
+--
+    WindowStateAnimator{fc51935 Bash Camera}:
+      mSurface=Surface(name=Bash Camera)/@0x89811ca
+      Surface: shown=true layer=0 alpha=1.0 rect=(0.0,0.0) 518 x 291 transform=(1.0, 0.0, 1.0, 0.0)
+      mDrawState=HAS_DRAWN       mLastHidden=false
+      mSystemDecorRect=[0,0][518,291] mLastClipRect=[0,0][518,291]
+    isOnScreen=true
+    isVisible=true
+  Window #2 Window{625968b u0 DockedStackDivider}:
+    mDisplayId=0 stackId=0 mSession=Session{8e7a47e 2081:u0a10006} mClient=android.os.BinderProxy@55d426f
+    mOwnerUid=10006 mShowToOwnerOnly=false package=com.android.systemui appop=NONE
+    mAttrs={(0,0)(96xfill) sim={adjust=pan} layoutInDisplayCutoutMode=always ty=DOCK_DIVIDER fmt=TRANSLUCENT
+      fl=NOT_FOCUSABLE NOT_TOUCH_MODAL WATCH_OUTSIDE_TOUCH SPLIT_TOUCH HARDWARE_ACCELERATED FLAG_SLIPPERY
+      pfl=NO_MOVE_ANIMATION
+      vsysui=LAYOUT_STABLE LAYOUT_HIDE_NAVIGATION LAYOUT_FULLSCREEN}

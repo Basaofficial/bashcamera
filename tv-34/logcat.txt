@@ -1,0 +1,42 @@
+12-31 00:24:03.033  2849  2849 I BashCamera: nađeno: NVR Snimac na 10.0.2.2
+12-31 00:24:03.061  2849  2849 I BashCamera: nađeno: NVR SD49225XA-HNR na 10.0.2.2
+12-31 00:24:38.858  3675  3675 I BashCamera: NVR4104-4KS2 10.0.2.2, kanal 1
+12-31 00:24:39.047  3675  3675 I BashCamera: slika za 0.3 s, 704x576, h265=false
+12-31 00:24:39.476  3675  3675 I BashCamera: dekoder c2.android.avc.decoder
+12-31 00:24:59.064  3675  3675 I BashCamera: NVR4104-4KS2 10.0.2.2, kanal 2
+12-31 00:24:59.129  3675  3675 I BashCamera: slika za 0.1 s, 704x576, h265=false
+12-31 00:25:06.345  3675  3675 I BashCamera: NVR4104-4KS2 10.0.2.2, kanal 2
+12-31 00:25:06.567  3675  3675 I BashCamera: slika za 0.1 s, 1280x720, h265=false
+12-31 00:25:06.673  3675  3675 I BashCamera: dekoder c2.android.avc.decoder
+12-31 00:25:14.356  3675  3675 I BashCamera: NVR4104-4KS2 10.0.2.2, kanal 4
+12-31 00:25:14.422  3675  3675 I BashCamera: slika za 0.1 s, 1280x720, h265=false
+12-31 00:25:17.672  3675  3675 I BashCamera: NVR4104-4KS2 10.0.2.2, kanal 4
+12-31 00:25:17.692  3675  3675 I BashCamera: slika za 0.1 s, 704x576, h265=false
+12-31 00:25:17.791  3675  3675 I BashCamera: dekoder c2.android.avc.decoder
+12-31 00:26:18.259  3675  3675 I BashCamera: NVR4104-4KS2 10.0.2.2, kanal 4
+12-31 00:26:18.283  3675  3675 I BashCamera: slika za 0.2 s, 704x576, h265=false
+12-31 00:26:18.361  3675  3675 I BashCamera: dekoder c2.android.avc.decoder
+12-31 00:26:27.055  3675  3675 I BashCamera: slika stala nakon 8 s: EOF
+12-31 00:26:28.130  3675  3675 I BashCamera: slika za 0.1 s, 704x576, h265=false
+12-31 00:26:57.591  3675  3675 I BashCamera: NVR4104-4KS2 10.0.2.2, kanal 1
+12-31 00:26:57.675  3675  3675 I BashCamera: slika za 0.1 s, 704x576, h265=false
+12-31 00:27:04.333  6786  6786 I BashCamera: prijavljen na server
+12-31 00:27:04.336  6786  6786 I BashCamera: kamera: baterija=true okretanje=true stream=4 h265=false
+12-31 00:27:04.338  6786  6786 I BashCamera: nudi 2304x1296 (stream 2, kodek 2)
+12-31 00:27:04.340  6786  6786 I BashCamera: nudi 640x360 (stream 4, kodek 2)
+12-31 00:27:10.199  6786  6786 I BashCamera: slika za 6.1 s, 640x360, host 10.1.0.220, faza 0
+12-31 00:27:10.560  6786  6786 I BashCamera: dekoder c2.android.avc.decoder
+12-31 00:27:21.778  6786  6786 I BashCamera: nađeno: NVR Snimac na 10.0.2.2
+12-31 00:27:21.786  6786  6786 I BashCamera: nađeno: NVR SD49225XA-HNR na 10.0.2.2
+12-31 00:27:33.004  7077  7077 I BashCamera: prijavljen na server
+12-31 00:27:33.016  7077  7077 I BashCamera: kamera: baterija=true okretanje=true stream=4 h265=false
+12-31 00:27:33.016  7077  7077 I BashCamera: nudi 2304x1296 (stream 2, kodek 2)
+12-31 00:27:33.016  7077  7077 I BashCamera: nudi 640x360 (stream 4, kodek 2)
+12-31 00:27:34.225  7077  7077 I BashCamera: slika za 1.6 s, 640x360, host 10.1.0.220, faza 0
+12-31 00:27:34.713  7077  7077 I BashCamera: dekoder c2.android.avc.decoder
+12-31 00:27:51.641  7349  7349 I BashCamera: prijavljen na server
+12-31 00:27:51.641  7349  7349 I BashCamera: kamera: baterija=true okretanje=true stream=4 h265=false
+12-31 00:27:51.642  7349  7349 I BashCamera: nudi 2304x1296 (stream 2, kodek 2)
+12-31 00:27:51.642  7349  7349 I BashCamera: nudi 640x360 (stream 4, kodek 2)
+12-31 00:27:52.198  7349  7349 I BashCamera: slika za 0.8 s, 640x360, host 10.1.0.220, faza 0
+12-31 00:27:52.289  7349  7349 I BashCamera: dekoder c2.android.avc.decoder

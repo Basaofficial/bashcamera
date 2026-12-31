@@ -1,0 +1,28 @@
+  Window #0 Window{802b23e u0 Bash Camera}:
+    mDisplayId=0 rootTaskId=1 mSession=Session{6a6ac2a 3898:u0a10080} mClient=android.os.BinderProxy@260c5c0
+    mOwnerUid=10080 showForAllUsers=false package=com.basa.bashcamera appop=SYSTEM_ALERT_WINDOW
+    mAttrs={(42,38)(518x291) gr=BOTTOM RIGHT CENTER sim={adjust=pan} ty=APPLICATION_OVERLAY fmt=TRANSLUCENT
+      fl=NOT_FOCUSABLE LAYOUT_IN_SCREEN LAYOUT_NO_LIMITS HARDWARE_ACCELERATED
+      pfl=USE_BLAST
+      bhv=DEFAULT
+      fitTypes=NAVIGATION_BARS CAPTION_BAR}
+    Requested w=518 h=291 mLayoutSeq=139
+    mBaseLayer=121000 mSubLayer=0    mToken=WindowToken{1f4e2f9 android.os.BinderProxy@260c5c0}
+    mViewVisibility=0x0 mHaveFrame=true mObscured=false
+    mGivenContentInsets=[0,0][0,0] mGivenVisibleInsets=[0,0][0,0]
+    mFullConfiguration={1.0 ?mcc?mnc [en_US] ldltr sw540dp w960dp h540dp 320dpi lrg long land television night finger qwerty/v/v dpad/v winConfig={ mBounds=Rect(0, 0 - 1920, 1080) mAppBounds=Rect(0, 0 - 1920, 1080) mMaxBounds=Rect(0, 0 - 1920, 1080) mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} s.8 fontWeightAdjustment=0}
+--
+    WindowStateAnimator{cdd0766 Bash Camera}:
+      mSurface=Surface(name=Bash Camera)/@0x1416aa7
+      Surface: shown=true layer=0 alpha=1.0 rect=(0.0,0.0)  transform=(1.0, 0.0, 0.0, 1.0)
+      mDrawState=HAS_DRAWN       mLastHidden=false
+      mEnterAnimationPending=false      mSystemDecorRect=[0,0][0,0]
+    mForceSeamlesslyRotate=false seamlesslyRotate: pending=null finishedFrameNumber=0
+    isOnScreen=true
+    isVisible=true
+  Window #1 Window{e737ed5 u0 ShellDropTarget}:
+    mDisplayId=0 rootTaskId=1 mSession=Session{63a8563 729:u0a10069} mClient=android.os.BinderProxy@363378c
+    mOwnerUid=10069 showForAllUsers=true package=com.android.systemui appop=SYSTEM_ALERT_WINDOW
+    mAttrs={(0,0)(fillxfill) sim={adjust=pan} layoutInDisplayCutoutMode=always ty=APPLICATION_OVERLAY fmt=TRANSLUCENT
+      fl=NOT_FOCUSABLE HARDWARE_ACCELERATED
+      pfl=SHOW_FOR_ALL_USERS NO_MOVE_ANIMATION USE_BLAST FIT_INSETS_CONTROLLED INTERCEPT_GLOBAL_DRAG_AND_DROP

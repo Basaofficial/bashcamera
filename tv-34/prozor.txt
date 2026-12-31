@@ -1,0 +1,28 @@
+  Window #0 Window{55d11e5 u0 Bash Camera}:
+    mDisplayId=0 rootTaskId=1 mSession=Session{93589e 3675:u0a10122} mClient=android.os.BinderProxy@c1c0d4f
+    mOwnerUid=10122 showForAllUsers=false package=com.basa.bashcamera appop=SYSTEM_ALERT_WINDOW
+    mAttrs={(42,38)(518x291) gr=BOTTOM RIGHT CENTER sim={adjust=pan} ty=APPLICATION_OVERLAY fmt=TRANSLUCENT
+      fl=NOT_FOCUSABLE LAYOUT_IN_SCREEN LAYOUT_NO_LIMITS HARDWARE_ACCELERATED
+      pfl=USE_BLAST
+      bhv=DEFAULT
+      fitTypes=NAVIGATION_BARS CAPTION_BAR}
+    Requested w=518 h=291 mLayoutSeq=104
+    mBaseLayer=111000 mSubLayer=0    mToken=WindowToken{e19ecdc type=2038 android.os.BinderProxy@c1c0d4f}
+    mViewVisibility=0x0 mHaveFrame=true mObscured=false
+    mGivenContentInsets=[0,0][0,0] mGivenVisibleInsets=[0,0][0,0]
+    mFullConfiguration={1.0 ?mcc0mnc [en_US] ldltr sw540dp w960dp h540dp 320dpi lrg long land television night finger qwerty/v/v dpad/v winConfig={ mBounds=Rect(0, 0 - 1920, 1080) mAppBounds=Rect(0, 0 - 1920, 1080) mMaxBounds=Rect(0, 0 - 1920, 1080) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.10 fontWeightAdjustment=0}
+--
+    WindowStateAnimator{50cf162 Bash Camera}:
+      mSurface=Surface(name=Bash Camera)/@0xbdad2f3
+      Surface: shown=true layer=0 alpha=1.0 rect=(0.0,0.0)  transform=(1.0, 0.0, 0.0, 1.0)
+      mDrawState=HAS_DRAWN       mLastHidden=false
+      mEnterAnimationPending=false      mSystemDecorRect=[0,0][0,0]
+    mForceSeamlesslyRotate=false seamlesslyRotate: pending=null    isOnScreen=true
+    isVisible=true
+    keepClearAreas: restricted=[], unrestricted=[]
+    mPrepareSyncSeqId=0
+  Window #1 Window{b04f0ed u0 ShellDropTarget}:
+    mDisplayId=0 rootTaskId=1 mSession=Session{8ee14af 782:u0a10097} mClient=android.os.BinderProxy@1cb79b3
+    mOwnerUid=10097 showForAllUsers=true package=com.android.systemui appop=SYSTEM_ALERT_WINDOW
+    mAttrs={(0,0)(fillxfill) sim={adjust=pan} layoutInDisplayCutoutMode=always ty=APPLICATION_OVERLAY fmt=TRANSLUCENT
+      fl=NOT_FOCUSABLE HARDWARE_ACCELERATED
